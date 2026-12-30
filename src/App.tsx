@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import Login from "./pages/Login";
@@ -11,7 +11,21 @@ const dia = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: FUSO });
  * Aurora App — aplicativo separado do SPY, ligado a ele por três coisas: o mesmo login (Supabase), as mesmas
  * permissões (a RLS do banco) e a mesma Aurora (POST /api/ai/aurora-chat no SPY, que repassa ao n8n).
  */
-export default function App() {
+class Protecao extends Component<{ children: ReactNode }, { caiu: boolean }> {
+  state = { caiu: false };
+  static getDerivedStateFromError() { return { caiu: true }; }
+  render() {
+    if (!this.state.caiu) return this.props.children;
+    return (
+      <div className="aa-login"><form onSubmit={(e) => { e.preventDefault(); location.reload(); }}>
+        <h1>Algo deu errado</h1><p>A Aurora encontrou um problema. Recarregue para continuar.</p>
+        <button type="submit">Recarregar</button>
+      </form></div>
+    );
+  }
+}
+
+function Conteudo() {
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined);
   const [nome, setNome] = useState("");
   const [tasks, setTasks] = useState<any[]>([]);
@@ -58,3 +72,5 @@ export default function App() {
     />
   );
 }
+
+export default function App() { return <Protecao><Conteudo /></Protecao>; }

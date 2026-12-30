@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUp, Check, ChevronDown, ClipboardList, Clock, Download, Gift, LayoutGrid, Lightbulb, List, Mic, MessageCircle,
+  ArrowUp, Check, ChevronDown, Copy, ClipboardList, Clock, Download, Gift, LayoutGrid, Lightbulb, List, Mic, MessageCircle,
   LogOut, Phone, Plus, Search, ShieldCheck, Sparkles, SquarePlus, SquareCheckBig,
 } from "lucide-react";
 import { SPY_URL, spyFetch } from "../lib/supabase";
@@ -34,13 +34,15 @@ function Inline({ texto }: { texto: string }) {
 
 /** Resposta da Aurora: parágrafos e listas ("- item", "• item", "1. item"), como no app de referência. */
 function Corpo({ texto }: { texto: string }) {
-  const blocos: Array<{ lista: boolean; linhas: string[] }> = [];
+  const blocos: Array<{ lista: boolean; linhas: string[]; tabela?: boolean }> = [];
   for (const bruta of texto.replace(/\r/g, "").split("\n")) {
     const linha = bruta.trim();
     if (!linha) { blocos.push({ lista: false, linhas: [] }); continue; }
     const item = linha.match(/^(?:[-•*]|\d+[.)])\s+(.*)$/);
     const ultimo = blocos[blocos.length - 1];
-    if (item) {
+    if ((linha.match(/\|/g) ?? []).length >= 2) {
+      if (ultimo && ultimo.tabela) ultimo.linhas.push(linha); else blocos.push({ lista: false, tabela: true, linhas: [linha] });
+    } else if (item) {
       if (ultimo && ultimo.lista) ultimo.linhas.push(item[1]);
       else blocos.push({ lista: true, linhas: [item[1]] });
     } else if (ultimo && !ultimo.lista && ultimo.linhas.length) ultimo.linhas.push(linha);
@@ -49,7 +51,9 @@ function Corpo({ texto }: { texto: string }) {
   return (
     <>
       {blocos.filter((b) => b.linhas.length).map((b, i) =>
-        b.lista
+        b.tabela
+          ? <pre key={i} className="aa-pre">{b.linhas.filter((l) => !/^\|?[\s:|-]+\|?$/.test(l)).join("\n")}</pre>
+          : b.lista
           ? <ul key={i}>{b.linhas.map((l, j) => <li key={j}><Inline texto={l} /></li>)}</ul>
           : <p key={i}><Inline texto={b.linhas.join("\n")} /></p>
       )}
@@ -96,10 +100,19 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
   const [aba, setAba] = useState<"agenda" | "atalhos">("agenda");
   const [aberto, setAberto] = useState({ prog: true, hoje: true, ontem: true });
   const [instalar, setInstalar] = useState<any>(null);
+  const [semRede, setSemRede] = useState(typeof navigator !== "undefined" && navigator.onLine === false);
+  const [copiado, setCopiado] = useState<string | null>(null);
+  const ultimaRef = useRef("");
   const fimRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const carregandoRef = useRef(false);
   carregandoRef.current = carregando;
+
+  useEffect(() => {
+    const on = () => setSemRede(false), off = () => setSemRede(true);
+    window.addEventListener("online", on); window.addEventListener("offline", off);
+    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
+  }, []);
 
   // Botão "Instalar o app": guarda o evento do navegador (Android/computador).
   useEffect(() => {
@@ -128,11 +141,12 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
     });
   }, [msgs, atualId, chave]);
 
-  const enviar = useCallback(async (livre?: string) => {
+  const enviar = useCallback(async (livre?: string, reenvio = false) => {
     const t = (livre ?? texto).trim();
     if (!t || carregandoRef.current) return;
     voiceRef.current?.primeAudio();
-    setMsgs((p) => [...p.filter((m) => m.id !== "saudacao" && m.id !== "sugestoes"), { id: novoId(), role: "user", text: t }]);
+    ultimaRef.current = t;
+    if (!reenvio) setMsgs((p) => [...p.filter((m) => m.id !== "saudacao" && m.id !== "sugestoes"), { id: novoId(), role: "user", text: t }]);
     setTexto("");
     setCarregando(true);
     setErro(null);
@@ -142,17 +156,22 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: t }),
       });
+      if (res.status === 401) { toast.info("Sua sessão expirou. Entre de novo."); onSair(); return; }
       let data: any;
       try { data = await res.json(); } catch { throw new Error("Aurora está indisponível agora."); }
       if (!res.ok || data.error) throw new Error(data.error ?? "Aurora está indisponível agora.");
       setMsgs((p) => [...p, { id: novoId(), role: "aurora", text: data.output ?? "" }]);
       if (data.audioBase64) voiceRef.current?.playAudioBase64(data.audioBase64, () => setFalando(true), () => setFalando(false));
     } catch (e: any) {
-      setErro(e?.message ?? "Falha ao falar com a Aurora.");
+      setErro(
+        e?.name === "AbortError" ? "A Aurora está demorando mais que o normal. Tente de novo."
+        : e instanceof TypeError ? "Sem conexão com a internet. Confira e tente de novo."
+        : e?.message ?? "Falha ao falar com a Aurora."
+      );
     } finally {
       setCarregando(false);
     }
-  }, [texto]);
+  }, [texto, onSair]);
 
   const voice = useAuroraVoice((t) => enviar(t));
   const voiceRef = useRef(voice);
@@ -247,6 +266,7 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
       {/* ── conversa ── */}
       <div className="aa-main">
         <header className="aa-top">
+          {semRede && <div className="aa-offline" role="status">Sem internet</div>}
           <button className="aa-pill" onClick={() => setGaveta("conversas")} aria-label="Conversas"><Linhas /><span>Conversas</span></button>
           <div className="aa-center-chip">
             <Avatar modo={modo} tamanho={62} />
@@ -261,7 +281,7 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
         </header>
 
         <div className="aa-scroll">
-          <div className="aa-thread">
+          <div className="aa-thread" role="log" aria-live="polite" aria-relevant="additions">
             {vazio && (
               <div className="aa-hero">
                 <div className="aa-orb"><Avatar modo={modo} tamanho={132} /></div>
@@ -275,11 +295,18 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
             {msgs.filter((m) => !vazio).map((m) => (
               <div key={m.id} className={`aa-msg ${m.role}`}>
                 {m.role === "aurora" ? <Corpo texto={m.text} /> : <p>{m.text}</p>}
+                {m.role === "aurora" && m.id !== "saudacao" && m.id !== "sugestoes" && (
+                  <div className="aa-acoes">
+                    <button aria-label="Copiar resposta" title="Copiar" onClick={() => { navigator.clipboard?.writeText(m.text).then(() => { setCopiado(m.id); setTimeout(() => setCopiado(null), 1800); }).catch(() => toast.info("Não consegui copiar neste aparelho.")); }}>
+                      {copiado === m.id ? <Check size={18} /> : <Copy size={18} />}
+                    </button>
+                  </div>
+                )}
                 {m.opcoes?.map((o) => <button key={o} className="aa-opt" onClick={() => enviar(o)}>{o}</button>)}
               </div>
             ))}
             {carregando && <div className="aa-dots" aria-label="Aurora está respondendo"><span>•</span><span>•</span><span>•</span></div>}
-            {erro && <div className="aa-error">{erro}</div>}
+            {erro && <div className="aa-error" role="alert">{erro}{ultimaRef.current && <button onClick={() => enviar(ultimaRef.current, true)}>Tentar de novo</button>}</div>}
             <div ref={fimRef} />
           </div>
         </div>

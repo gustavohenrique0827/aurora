@@ -17,5 +17,12 @@ export async function spyFetch(path: string, init: RequestInit = {}): Promise<Re
   const session = supabase ? (await supabase.auth.getSession()).data.session : null;
   const headers = new Headers(init.headers);
   if (session?.access_token) headers.set("Authorization", `Bearer ${session.access_token}`);
-  return fetch(path, { ...init, headers });
+  // 60 s: abaixo do prazo do SPY (55 s) + folga; depois disso a Aurora é tratada como "demorando".
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 60000);
+  try {
+    return await fetch(path, { ...init, headers, signal: ctl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
