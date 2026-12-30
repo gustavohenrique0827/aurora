@@ -1,0 +1,384 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowUp, Check, ChevronDown, ClipboardList, Clock, Download, Gift, LayoutGrid, Lightbulb, List, Mic, MessageCircle,
+  LogOut, Phone, Plus, Search, ShieldCheck, Sparkles, SquarePlus, SquareCheckBig,
+} from "lucide-react";
+import { SPY_URL, spyFetch } from "../lib/supabase";
+import { ATALHOS_AURORA, primeiroNome, saudacaoDaAurora, trechosDaResposta } from "../lib/auroraChat";
+import { useAuroraVoice } from "../hooks/useAuroraVoice";
+import { AuroraCore2D } from "../components/AuroraCore2D";
+import type { AuroraCoreMode } from "../components/auroraCoreStates";
+import "../aurora-app.css";
+
+interface Msg { id: string; role: "aurora" | "user"; text: string; opcoes?: string[] }
+interface Conversa { id: string; titulo: string; msgs: Msg[]; atualizada: number }
+
+const FUSO = "America/Sao_Paulo";
+const dia = (d: Date | string) => new Date(d).toLocaleDateString("en-CA", { timeZone: FUSO });
+const hora = (d: string) => new Date(d).toLocaleTimeString("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
+const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
+
+/** "em 4 min", "em 2 h" ou "ter., 14:30" para reuniões mais distantes. */
+function quando(iso: string): string {
+  const min = Math.round((new Date(iso).getTime() - Date.now()) / 60000);
+  if (min < 1) return "agora";
+  if (min < 60) return `em ${min} min`;
+  if (min < 24 * 60) return `em ${Math.round(min / 60)} h`;
+  return `${new Date(iso).toLocaleDateString("pt-BR", { timeZone: FUSO, weekday: "short", day: "2-digit", month: "2-digit" })}, ${hora(iso)}`;
+}
+
+/** Negrito (**assim**) dentro de uma linha. */
+function Inline({ texto }: { texto: string }) {
+  return <>{trechosDaResposta(texto).map((t, i) => (t.negrito ? <b key={i}>{t.texto}</b> : <span key={i}>{t.texto}</span>))}</>;
+}
+
+/** Resposta da Aurora: parágrafos e listas ("- item", "• item", "1. item"), como no app de referência. */
+function Corpo({ texto }: { texto: string }) {
+  const blocos: Array<{ lista: boolean; linhas: string[] }> = [];
+  for (const bruta of texto.replace(/\r/g, "").split("\n")) {
+    const linha = bruta.trim();
+    if (!linha) { blocos.push({ lista: false, linhas: [] }); continue; }
+    const item = linha.match(/^(?:[-•*]|\d+[.)])\s+(.*)$/);
+    const ultimo = blocos[blocos.length - 1];
+    if (item) {
+      if (ultimo && ultimo.lista) ultimo.linhas.push(item[1]);
+      else blocos.push({ lista: true, linhas: [item[1]] });
+    } else if (ultimo && !ultimo.lista && ultimo.linhas.length) ultimo.linhas.push(linha);
+    else blocos.push({ lista: false, linhas: [linha] });
+  }
+  return (
+    <>
+      {blocos.filter((b) => b.linhas.length).map((b, i) =>
+        b.lista
+          ? <ul key={i}>{b.linhas.map((l, j) => <li key={j}><Inline texto={l} /></li>)}</ul>
+          : <p key={i}><Inline texto={b.linhas.join("\n")} /></p>
+      )}
+    </>
+  );
+}
+
+function Avatar({ modo, tamanho }: { modo: AuroraCoreMode; tamanho: number }) {
+  return (
+    <div className="aa-avatar" style={{ width: tamanho, height: tamanho }}>
+      <AuroraCore2D mode={modo} size={tamanho} />
+    </div>
+  );
+}
+
+const ICONE = 26;
+
+/**
+ * Aurora como aplicativo: página em tela cheia (/aurora), instalável no celular e no computador (PWA própria,
+ * com ícone e nome "Aurora"). Fala com o mesmo POST /api/ai/aurora-chat do balão do SPY — quem decide quem é a
+ * pessoa e o que ela pode ver continua sendo o n8n, a partir do token de login.
+ */
+export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { id: string; name: string }; tasks: any[]; reunioes: any[]; onSair: () => void }) {
+  const [aviso, setAviso] = useState<string | null>(null);
+  const toast = {
+    info: (m: string) => { setAviso(m); setTimeout(() => setAviso(null), 5000); },
+    success: (m: string) => { setAviso(m); setTimeout(() => setAviso(null), 3000); },
+  };
+
+  const chave = `spy_aurora_app_conversas_${user?.id ?? "anon"}`;
+  const [conversas, setConversas] = useState<Conversa[]>(() => {
+    try { return JSON.parse(localStorage.getItem(chave) || "[]"); } catch { return []; }
+  });
+  const [atualId, setAtualId] = useState<string>(() => novoId());
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [texto, setTexto] = useState("");
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [falando, setFalando] = useState(false);
+  const [ouvindo, setOuvindo] = useState(false);
+  const [parcial, setParcial] = useState("");
+  const [gaveta, setGaveta] = useState<null | "conversas" | "menu">(null);
+  const [busca, setBusca] = useState("");
+  const [aba, setAba] = useState<"agenda" | "atalhos">("agenda");
+  const [aberto, setAberto] = useState({ prog: true, hoje: true, ontem: true });
+  const [instalar, setInstalar] = useState<any>(null);
+  const fimRef = useRef<HTMLDivElement>(null);
+  const taRef = useRef<HTMLTextAreaElement>(null);
+  const carregandoRef = useRef(false);
+  carregandoRef.current = carregando;
+
+  // Botão "Instalar o app": guarda o evento do navegador (Android/computador).
+  useEffect(() => {
+    const aoInstalar = (e: Event) => { e.preventDefault(); setInstalar(e); };
+    window.addEventListener("beforeinstallprompt", aoInstalar);
+    return () => window.removeEventListener("beforeinstallprompt", aoInstalar);
+  }, []);
+
+  // Saudação local (nunca enviada à Aurora) quando a conversa está vazia.
+  useEffect(() => {
+    if (msgs.length === 0 && user) setMsgs([{ id: "saudacao", role: "aurora", text: saudacaoDaAurora(user.name), opcoes: ATALHOS_AURORA }]);
+  }, [msgs.length, user]);
+
+  useEffect(() => { fimRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, carregando]);
+
+  // Guarda a conversa neste aparelho (só as que têm pergunta do usuário).
+  useEffect(() => {
+    const reais = msgs.filter((m) => m.id !== "saudacao");
+    if (!reais.some((m) => m.role === "user")) return;
+    setConversas((prev) => {
+      const titulo = (reais.find((m) => m.role === "user")?.text ?? "Conversa").slice(0, 60);
+      const resto = prev.filter((c) => c.id !== atualId);
+      const lista = [{ id: atualId, titulo, msgs: reais, atualizada: Date.now() }, ...resto].slice(0, 40);
+      try { localStorage.setItem(chave, JSON.stringify(lista)); } catch { /* armazenamento cheio: segue sem guardar */ }
+      return lista;
+    });
+  }, [msgs, atualId, chave]);
+
+  const enviar = useCallback(async (livre?: string) => {
+    const t = (livre ?? texto).trim();
+    if (!t || carregandoRef.current) return;
+    voiceRef.current?.primeAudio();
+    setMsgs((p) => [...p.filter((m) => m.id !== "saudacao" && m.id !== "sugestoes"), { id: novoId(), role: "user", text: t }]);
+    setTexto("");
+    setCarregando(true);
+    setErro(null);
+    try {
+      const res = await spyFetch("/api/ai/aurora-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: t }),
+      });
+      let data: any;
+      try { data = await res.json(); } catch { throw new Error("Aurora está indisponível agora."); }
+      if (!res.ok || data.error) throw new Error(data.error ?? "Aurora está indisponível agora.");
+      setMsgs((p) => [...p, { id: novoId(), role: "aurora", text: data.output ?? "" }]);
+      if (data.audioBase64) voiceRef.current?.playAudioBase64(data.audioBase64, () => setFalando(true), () => setFalando(false));
+    } catch (e: any) {
+      setErro(e?.message ?? "Falha ao falar com a Aurora.");
+    } finally {
+      setCarregando(false);
+    }
+  }, [texto]);
+
+  const voice = useAuroraVoice((t) => enviar(t));
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
+
+  const alternarMic = () => {
+    if (ouvindo) { voice.stopPushToTalk(); return; }
+    if (!voice.isVoiceInputSupported()) { toast.info("Este navegador não tem reconhecimento de voz. Digite a mensagem."); return; }
+    voice.startPushToTalk(() => { setOuvindo(true); setParcial(""); }, () => { setOuvindo(false); setParcial(""); }, (t) => setParcial(t));
+  };
+
+  const modo: AuroraCoreMode = ouvindo ? "listening" : erro ? "error" : carregando ? "thinking" : falando ? "speaking" : "idle";
+
+  const nova = () => { setAtualId(novoId()); setMsgs([]); setErro(null); setGaveta(null); };
+  const abrir = (c: Conversa) => { setAtualId(c.id); setMsgs(c.msgs); setErro(null); setGaveta(null); };
+  const sugestoes = () => {
+    setAba("atalhos");
+    setMsgs((p) => [...p.filter((m) => m.id !== "sugestoes"), { id: "sugestoes", role: "aurora", text: "Posso ajudar com isto agora:", opcoes: ATALHOS_AURORA }]);
+  };
+  const ir = (rota: string) => { setGaveta(null); window.location.href = `${SPY_URL}${rota}`; };
+
+  const convidar = async () => {
+    const url = window.location.origin;
+    try {
+      if (navigator.share) await navigator.share({ title: "Aurora", text: "Aurora, a assistente do SPY", url });
+      else { await navigator.clipboard.writeText(url); toast.success("Link do app copiado."); }
+    } catch { /* compartilhamento cancelado */ }
+  };
+  const instalarApp = async () => {
+    if (instalar) { instalar.prompt(); setInstalar(null); return; }
+    toast.info("No iPhone: toque em Compartilhar e depois em \"Adicionar à Tela de Início\". No Android/computador: menu do navegador > Instalar app.");
+  };
+
+  // ── dados do painel à direita ──
+  const hoje = dia(new Date());
+  const ontem = dia(new Date(Date.now() - 86400000));
+  const tarefasDoDia = useMemo(() => {
+    const vivas = (tasks ?? []).filter((t) => t && !t.deleted_at && t.status !== "Cancelado" && t.due_date);
+    return {
+      hoje: vivas.filter((t) => dia(t.due_date) === hoje),
+      ontem: vivas.filter((t) => dia(t.due_date) === ontem),
+    };
+  }, [tasks, hoje, ontem]);
+  const proximas = useMemo(
+    () => (reunioes ?? [])
+      .filter((r) => r && r.status === "Agendada" && new Date(r.scheduledAt).getTime() >= Date.now() - 5 * 60000)
+      .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
+      .slice(0, 4),
+    [reunioes]
+  );
+
+  const Tarefa = ({ t }: { t: any }) => {
+    const feita = t.status === "Concluída";
+    return (
+      <div className="aa-item">
+        <div className="aa-ico">{feita ? <Check size={24} /> : <Clock size={22} />}</div>
+        <div><h4>{t.title}</h4><p>{feita ? "Concluída" : t.status}{t.due_date ? ` · ${hora(t.due_date)}` : ""}</p></div>
+      </div>
+    );
+  };
+  const Secao = ({ id, titulo, children }: { id: "prog" | "hoje" | "ontem"; titulo: string; children: React.ReactNode }) => (
+    <div className="aa-sec">
+      <button className="aa-sec-h" onClick={() => setAberto((a) => ({ ...a, [id]: !a[id] }))}>
+        <span>{titulo}</span><ChevronDown size={22} style={{ transform: aberto[id] ? "none" : "rotate(-90deg)", transition: "transform .15s" }} />
+      </button>
+      {aberto[id] && children}
+    </div>
+  );
+
+  const vazio = msgs.length === 1 && msgs[0].id === "saudacao";
+  const filtradas = conversas.filter((c) => !busca || c.titulo.toLowerCase().includes(busca.toLowerCase()));
+  const Linhas = () => <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M4 9h18M4 17h18" /></svg>;
+
+  return (
+    <div className={`aa-root${vazio ? " vazio" : ""}`}>
+      {/* ── rail (computador) ── */}
+      <nav className="aa-rail" aria-label="Aurora">
+        <button className="aa-rail-btn on" title="Conversa" aria-label="Conversa"><MessageCircle size={ICONE} /></button>
+        <button className="aa-rail-btn" title="Buscar conversas" aria-label="Buscar conversas" onClick={() => setGaveta("conversas")}><Search size={ICONE} /></button>
+        <button className="aa-rail-btn" title="Central de Vendas" aria-label="Central de Vendas" onClick={() => ir("/app/crm/pipeline")}><ClipboardList size={ICONE} /></button>
+        <button className="aa-rail-btn" title="Sugestões" aria-label="Sugestões" onClick={sugestoes}><Lightbulb size={ICONE} /></button>
+        <button className="aa-rail-btn" title="Tarefas" aria-label="Tarefas" onClick={() => ir("/app/tarefas")}><SquareCheckBig size={ICONE} /></button>
+        <button className="aa-rail-btn" title="Inteligência" aria-label="Inteligência" onClick={() => ir("/app/ia")}><Sparkles size={ICONE} /></button>
+        <div className="aa-rail-sep" />
+        <button className="aa-rail-btn" title="Painel" aria-label="Painel" onClick={() => ir("/app/dashboard")}><LayoutGrid size={ICONE} /></button>
+        <button className="aa-rail-btn" title="Nova conversa" aria-label="Nova conversa" onClick={nova}><SquarePlus size={ICONE} /></button>
+        <div className="aa-rail-grow" />
+        <button className="aa-rail-btn" title="Instalar app" aria-label="Instalar app" onClick={instalarApp}><Download size={ICONE} /></button>
+        <button className="aa-rail-btn" title="Menu" aria-label="Menu" onClick={() => setGaveta("menu")}><Linhas /></button>
+      </nav>
+
+      {/* ── conversa ── */}
+      <div className="aa-main">
+        <header className="aa-top">
+          <button className="aa-pill" onClick={() => setGaveta("conversas")} aria-label="Conversas"><Linhas /><span>Conversas</span></button>
+          <div className="aa-center-chip">
+            <Avatar modo={modo} tamanho={62} />
+            <div className="aa-name">Aurora</div>
+          </div>
+          <div className="aa-top-right">
+            <button className="aa-pill" onClick={alternarMic}><Phone size={22} /><span>{ouvindo ? "Ouvindo…" : "Ligar"}</span></button>
+            <button className="aa-pill" onClick={convidar}><Gift size={22} /><span>Convidar</span></button>
+            <button className="aa-circle" onClick={alternarMic} aria-label="Ligar"><Phone size={24} /></button>
+            <button className="aa-circle" onClick={convidar} aria-label="Convidar"><Gift size={24} /></button>
+          </div>
+        </header>
+
+        <div className="aa-scroll">
+          <div className="aa-thread">
+            {vazio && (
+              <div className="aa-hero">
+                <div className="aa-orb"><Avatar modo={modo} tamanho={132} /></div>
+                <h1>Olá{primeiroNome(user?.name) ? `, ${primeiroNome(user?.name)}` : ""}</h1>
+                <p>Sou a Aurora. Como posso ajudar?</p>
+                <div className="aa-chips">
+                  {ATALHOS_AURORA.map((o) => <button key={o} className="aa-opt" onClick={() => enviar(o)}>{o}</button>)}
+                </div>
+              </div>
+            )}
+            {msgs.filter((m) => !vazio).map((m) => (
+              <div key={m.id} className={`aa-msg ${m.role}`}>
+                {m.role === "aurora" ? <Corpo texto={m.text} /> : <p>{m.text}</p>}
+                {m.opcoes?.map((o) => <button key={o} className="aa-opt" onClick={() => enviar(o)}>{o}</button>)}
+              </div>
+            ))}
+            {carregando && <div className="aa-dots" aria-label="Aurora está respondendo"><span>•</span><span>•</span><span>•</span></div>}
+            {erro && <div className="aa-error">{erro}</div>}
+            <div ref={fimRef} />
+          </div>
+        </div>
+
+        <div className="aa-composer">
+          <div className="aa-box">
+            <button className="aa-ibtn" aria-label="Sugestões" onClick={sugestoes}><Plus size={26} /></button>
+            <textarea
+              ref={taRef}
+              rows={1}
+              value={ouvindo && parcial ? parcial : texto}
+              placeholder="Mensagem"
+              onChange={(e) => { setTexto(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${Math.min(e.target.scrollHeight, 140)}px`; }}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(); } }}
+            />
+            {texto.trim() && !ouvindo
+              ? <button className="aa-ibtn send" aria-label="Enviar" onClick={() => enviar()}><ArrowUp size={24} /></button>
+              : <button className={`aa-ibtn${ouvindo ? " rec" : ""}`} aria-label="Falar" onClick={alternarMic}><Mic size={24} /></button>}
+          </div>
+          <div className="aa-hint">{ouvindo ? "Estou ouvindo… fale agora" : ""}</div>
+        </div>
+
+        <nav className="aa-tabs" aria-label="Navegação">
+          <button className="aa-tab on" aria-label="Conversa"><MessageCircle size={ICONE} fill="currentColor" /></button>
+          <button className="aa-tab" aria-label="Central de Vendas" onClick={() => ir("/app/crm/pipeline")}><ClipboardList size={ICONE} /></button>
+          <button className="aa-tab" aria-label="Sugestões" onClick={sugestoes}><Lightbulb size={ICONE} /></button>
+          <button className="aa-tab" aria-label="Tarefas" onClick={() => ir("/app/tarefas")}><SquareCheckBig size={ICONE} /></button>
+          <button className="aa-tab" aria-label="Inteligência" onClick={() => ir("/app/ia")}><Sparkles size={ICONE} /></button>
+          <button className="aa-tab" aria-label="Menu" onClick={() => setGaveta("menu")}><Linhas /></button>
+        </nav>
+
+        {gaveta && <div className="aa-scrim" onClick={() => setGaveta(null)} />}
+        {gaveta === "conversas" && (
+          <aside className="aa-drawer" aria-label="Conversas">
+            <h3>Conversas</h3>
+            <button className="aa-new" onClick={nova}><Plus size={20} /> Nova conversa</button>
+            <input className="aa-search" placeholder="Buscar conversas" value={busca} onChange={(e) => setBusca(e.target.value)} />
+            {filtradas.length === 0 && <div className="aa-empty" style={{ padding: "6px 14px" }}>Nenhuma conversa guardada neste aparelho.</div>}
+            {filtradas.map((c) => <button key={c.id} className={`aa-conv${c.id === atualId ? " on" : ""}`} onClick={() => abrir(c)}>{c.titulo}</button>)}
+          </aside>
+        )}
+        {gaveta === "menu" && (
+          <aside className="aa-drawer" aria-label="Menu">
+            <h3>{user?.name ? user.name.split(" ")[0] : "Menu"}</h3>
+            <button className="aa-nav" onClick={nova}><SquarePlus size={22} /> Nova conversa</button>
+            <button className="aa-nav" onClick={() => setGaveta("conversas")}><MessageCircle size={22} /> Conversas</button>
+            <button className="aa-nav" onClick={() => ir("/app/dashboard")}><LayoutGrid size={22} /> Abrir o SPY</button>
+            <button className="aa-nav" onClick={() => ir("/app/crm/pipeline")}><ClipboardList size={22} /> Central de Vendas</button>
+            <button className="aa-nav" onClick={() => ir("/app/tarefas")}><SquareCheckBig size={22} /> Tarefas</button>
+            <button className="aa-nav" onClick={() => ir("/app/agenda/reunioes")}><Clock size={22} /> Reuniões</button>
+            <button className="aa-nav" onClick={convidar}><Gift size={22} /> Convidar</button>
+            <button className="aa-nav" onClick={instalarApp}><Download size={22} /> Instalar o app</button>
+            <button className="aa-nav" onClick={onSair}><LogOut size={22} /> Sair da conta</button>
+          </aside>
+        )}
+      </div>
+
+      {aviso && <div className="aa-toast" role="status">{aviso}</div>}
+
+      {/* ── painel da Aurora (computador) ── */}
+      <aside className="aa-side" aria-label="Perfil da Aurora">
+        <button className="aa-side-close" aria-label="Sair da conta" title="Sair da conta" onClick={onSair}><LogOut size={24} /></button>
+        <div className="aa-profile">
+          <Avatar modo={modo} tamanho={150} />
+          <h2>Aurora</h2>
+          <div className="aa-status"><i><Check size={13} color="#0b2a12" strokeWidth={3.5} /></i> Conectada</div>
+        </div>
+        <div className="aa-seg" role="tablist">
+          <button className={aba === "agenda" ? "on" : ""} aria-label="Agenda" onClick={() => setAba("agenda")}><List size={22} /></button>
+          <button className={aba === "atalhos" ? "on" : ""} aria-label="Atalhos" onClick={() => setAba("atalhos")}><ShieldCheck size={22} /></button>
+        </div>
+
+        {aba === "agenda" ? (
+          <>
+            <Secao id="prog" titulo={`${proximas.length} reunião${proximas.length === 1 ? "" : "ões"} agendada${proximas.length === 1 ? "" : "s"}`}>
+              {proximas.length === 0 && <div className="aa-empty">Nenhuma reunião marcada.</div>}
+              {proximas.map((r) => (
+                <div className="aa-item" key={r.id}>
+                  <div className="aa-ico clock"><Clock size={26} /></div>
+                  <div><h4>{r.leadName || r.companyName || "Reunião"}</h4><p>{quando(r.scheduledAt)}</p>{r.closerName && <p>{r.closerName}</p>}</div>
+                </div>
+              ))}
+              <button className="aa-more" onClick={() => ir("/app/agenda/reunioes")}>Ver todas as reuniões</button>
+            </Secao>
+            <Secao id="hoje" titulo="Hoje">
+              {tarefasDoDia.hoje.length === 0 && <div className="aa-empty">Sem tarefas com prazo hoje.</div>}
+              {tarefasDoDia.hoje.slice(0, 8).map((t) => <Tarefa key={t.id} t={t} />)}
+            </Secao>
+            <Secao id="ontem" titulo="Ontem">
+              {tarefasDoDia.ontem.length === 0 && <div className="aa-empty">Sem tarefas com prazo ontem.</div>}
+              {tarefasDoDia.ontem.slice(0, 8).map((t) => <Tarefa key={t.id} t={t} />)}
+            </Secao>
+          </>
+        ) : (
+          <div className="aa-sec">
+            {ATALHOS_AURORA.map((a) => <button key={a} className="aa-opt" onClick={() => enviar(a)}>{a}</button>)}
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}

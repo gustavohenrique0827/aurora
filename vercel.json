@@ -1,19 +1,13 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "functions": {
-    "api/index.js": {
-      "maxDuration": 300,
-      "includeFiles": "dist-api/**"
-    }
-  },
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api"
+      "source": "/api/:path*",
+      "destination": "https://spycrm.com.br/api/:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api/|assets/|sw\\.js|manifest\\.webmanifest|offline\\.html|icon-|apple-touch-icon).*)",
       "destination": "/index.html"
     }
   ],
@@ -24,19 +18,6 @@
         {
           "key": "Cache-Control",
           "value": "no-cache"
-        },
-        {
-          "key": "Service-Worker-Allowed",
-          "value": "/"
-        }
-      ]
-    },
-    {
-      "source": "/manifest.webmanifest",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "application/manifest+json"
         }
       ]
     }

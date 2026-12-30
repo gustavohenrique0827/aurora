@@ -1,44 +1,11 @@
-/* Aurora service worker: keeps the app installable and lets the shell open offline.
- * It never touches /api/* (auth, chat and dashboard data always go to the network). */
+/* Aurora — service worker mínimo: guarda só o casco do app (nunca dados, nunca /api, nunca Supabase).
+ * HTML: rede primeiro (sempre a versão nova do deploy); sem rede, mostra a página offline. */
 const CACHE = "aurora-shell-v1";
-
-self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon-192.png"])));
-  self.skipWaiting();
-});
-
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
-  const url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
-
-  // Page loads: network first, fall back to the cached shell when offline.
-  if (req.mode === "navigate") {
-    event.respondWith(fetch(req).catch(() => caches.match("/")));
-    return;
-  }
-
-  // Hashed build assets never change: cache first.
-  if (url.pathname.startsWith("/assets/")) {
-    event.respondWith(
-      caches.match(req).then(
-        (hit) =>
-          hit ||
-          fetch(req).then((res) => {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-            return res;
-          })
-      )
-    );
-  }
+const OFFLINE = "/offline.html";
+self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/icon-192.png"])).then(() => self.skipWaiting())));
+self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener("fetch", (e) => {
+  const r = e.request;
+  if (r.method !== "GET" || new URL(r.url).origin !== self.location.origin) return;
+  if (r.mode === "navigate") e.respondWith(fetch(r).catch(() => caches.match(OFFLINE)));
 });

@@ -1,79 +1,23 @@
-# JARVIS — Interface Oficial do G-TECH AI OS
+# Aurora App
 
-Aplicação web que serve como interface do JARVIS: esfera holográfica central, voz (STT/TTS +
-wake-word "Jarvis" experimental), chat completo, e um dashboard operacional com dados **reais**
-(nunca inventados) vindos do n8n, do Axis (Supabase) e do WAHA.
+Aplicativo (web + celular instalável) da Aurora. É **separado do SPY**, mas **ligado a ele**:
 
-**Toda a inteligência continua no n8n.** Esta aplicação é só relay + interface — o backend fala
-com o webhook do `[G-TECH AI OS] JARVIS CORE`, nunca executa lógica de IA por conta própria.
-
-## Arquitetura
-
-```
-Navegador (React/Vite/R3F) ⇄ REST ⇄ Funções serverless da Vercel (Express em api/) ⇄ n8n / SPY / WAHA
-```
-
-- **src/** (+ `index.html`) — React + TypeScript + Vite + TailwindCSS + Framer Motion + React Three Fiber.
-- **server/** — Express (TypeScript), empacotado como função da Vercel (`api/index.js`). Único lugar com segredos.
-- **shared/** — tipos TypeScript compartilhados.
-
-## Regra estrutural: nunca dado fabricado
-
-Todo painel do dashboard usa o tipo `DataState<T>` (`live | stale | error | unavailable`).
-Não existe caminho de código que permita um número inventado aparecer como se fosse real —
-o que não está conectado aparece como "não conectado", nunca como zero ou placeholder.
-
-## Rodando localmente
-
-Pré-requisitos: Node 20+, 
-
-```bash
-cp .env.example .env
-# preencha .env com os valores reais (ver seção "Variáveis de ambiente")
-
-npm install
-
-npm run dev:server     # terminal 1 — http://localhost:3001
-npm run dev:web      # terminal 2 — http://localhost:5173 (proxy pro backend já configurado)
-```
-
-## Variáveis de ambiente
-
-Ver `.env.example` na raiz — é a lista definitiva. Resumo do que cada uma faz:
-
-| Variável | Para quê |
+| Ligação | Como |
 |---|---|
-| `JARVIS_AUTH_TOKEN` | Token de login (usuário único — você) |
-| `JARVIS_SESSION_SECRET` | Assina o cookie de sessão |
-| `N8N_CHAT_WEBHOOK_URL` | Webhook de chat do JARVIS CORE (workflow precisa estar **ativo**) |
-| `N8N_API_URL` / `N8N_API_KEY` | Painel de workflows do dashboard (API REST do n8n) |
-| `AXIS_SUPABASE_URL` / `AXIS_SUPABASE_ANON_KEY` / `AXIS_TENANT_ID` | Painel de KPIs do Axis |
-| `WAHA_URL` / `WAHA_API_KEY` / `WAHA_SESSION` | Painel de status do WhatsApp |
+| Login | Mesmo projeto Supabase do SPY (mesmo e-mail e senha) |
+| Permissões | A RLS do banco decide tarefas e reuniões que a pessoa vê |
+| Aurora | `POST {VITE_SPY_URL}/api/ai/aurora-chat` com o token de login; o SPY repassa ao n8n |
 
-Nenhuma dessas chaves chega ao navegador — o frontend só fala com o próprio backend (mesma
-origem: a Vercel serve a interface e `/api/*`).
+## Rodar
+```
+cp .env.example .env   # preencher VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY (iguais às do SPY)
+npm install
+npm run dev            # http://localhost:5180
+```
 
-## Limitações conhecidas (documentadas, não escondidas)
+## Publicar (Vercel)
+1. Importar este repositório; variáveis: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (as mesmas do SPY).
+2. O `vercel.json` repassa `/api/*` para o SPY (spycrm.com.br), então **não precisa liberar CORS no SPY**. Se o SPY mudar de endereço, altere o `destination` ali.
+3. Instalar: Android/computador pelo menu do navegador; iPhone em Compartilhar > Adicionar à Tela de Início.
 
-- **Voz (STT)**: funciona bem em Chrome/Edge. Firefox não suporta; Safari é inconsistente. O chat
-  por texto funciona em qualquer navegador.
-- **Wake-word ("Jarvis")**: melhor esforço — pode parar sozinho após silêncio, precisa da aba
-  aberta, consome rede (o reconhecimento do Chrome é via nuvem, não on-device). Desligado por
-  padrão; sempre dá pra usar o botão de microfone manualmente.
-- **Sem tempo real por socket**: na Vercel o dashboard é atualizado por polling (30s) e o chat é uma chamada HTTP única (`POST /api/chat`, até 300s).
-- **Anexos de arquivo**: só preview local nesta v1 — o webhook do JARVIS CORE ainda não aceita
-  binário, então o anexo aparece marcado como "ainda não enviado ao JARVIS", nunca fingindo que
-  foi processado.
-
-## Fases seguintes (fora do escopo desta v1)
-
-Streaming real validado, WhatsApp bidirecional no dashboard, painel de memória/RAG (depende de
-uma conta Supabase separada ainda não provisionada), visualizações mais profundas por diretor
-(grafo de workflows, rede de agentes), monitoramento real de infraestrutura.
-
-## Deploy
-
-Tudo roda na Vercel: importe o repositório (Root Directory vazio), cadastre as variáveis de
-`.env.example` em Settings → Environment Variables (inclusive `SPY_SUPABASE_SERVICE_ROLE_KEY`) e faça o deploy.
-`vercel.json` define o build (`npm run build`), a função `api/index.js` (maxDuration 300s) e o fallback da SPA.
-O limite de 300s e a duração das chamadas dependem do plano da Vercel.
+Só chave pública (anon) entra neste projeto. Nunca coloque service role, chave do n8n ou do WhatsApp aqui.

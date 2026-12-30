@@ -1,7 +1,5 @@
-node_modules/
-dist/
+node_modules
+dist
 .env
-*.local
+.env.local
 .DS_Store
-*.tsbuildinfo
-dist-api/
