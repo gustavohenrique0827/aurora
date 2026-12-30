@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUp, Check, ChevronDown, Copy, ClipboardList, Clock, Download, Gift, LayoutGrid, Lightbulb, List, Mic, MessageCircle,
+  ArrowUp, Check, ChevronDown, Copy, Heart, MicOff, PhoneOff, Share2, ClipboardList, Clock, Download, Gift, LayoutGrid, Lightbulb, List, Mic, MessageCircle,
   LogOut, Phone, Plus, Search, ShieldCheck, Sparkles, SquarePlus, SquareCheckBig,
 } from "lucide-react";
 import { SPY_URL, spyFetch } from "../lib/supabase";
@@ -10,7 +10,7 @@ import { AuroraCore2D } from "../components/AuroraCore2D";
 import type { AuroraCoreMode } from "../components/auroraCoreStates";
 import "../aurora-app.css";
 
-interface Msg { id: string; role: "aurora" | "user"; text: string; opcoes?: string[] }
+interface Msg { id: string; role: "aurora" | "user"; text: string; opcoes?: string[]; novo?: boolean; curtiu?: boolean }
 interface Conversa { id: string; titulo: string; msgs: Msg[]; atualizada: number }
 
 const FUSO = "America/Sao_Paulo";
@@ -61,6 +61,22 @@ function Corpo({ texto }: { texto: string }) {
   );
 }
 
+/** Resposta nova da Aurora aparece aos poucos (palavra por palavra), como em app de conversa. Toque para mostrar tudo. */
+function Digitando({ texto, aoCrescer, aoTerminar }: { texto: string; aoCrescer: () => void; aoTerminar: () => void }) {
+  const partes = useMemo(() => texto.split(/(\s+)/), [texto]);
+  const [n, setN] = useState(0);
+  const cresce = useRef(aoCrescer); cresce.current = aoCrescer;
+  const termina = useRef(aoTerminar); termina.current = aoTerminar;
+  useEffect(() => {
+    if (n >= partes.length) { termina.current(); return; }
+    const t = setTimeout(() => { setN((x) => Math.min(partes.length, x + 3)); cresce.current(); }, 34);
+    return () => clearTimeout(t);
+  }, [n, partes.length]);
+  let parcial = partes.slice(0, n).join("");
+  if ((parcial.match(/\*\*/g) ?? []).length % 2) parcial += "**";   // negrito ainda aberto não aparece como asteriscos
+  return <Corpo texto={parcial} />;
+}
+
 function Avatar({ modo, tamanho }: { modo: AuroraCoreMode; tamanho: number }) {
   return (
     <div className="aa-avatar" style={{ width: tamanho, height: tamanho }}>
@@ -102,7 +118,12 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
   const [instalar, setInstalar] = useState<any>(null);
   const [semRede, setSemRede] = useState(typeof navigator !== "undefined" && navigator.onLine === false);
   const [copiado, setCopiado] = useState<string | null>(null);
+  const [chamando, setChamando] = useState(false);
+  const [mudo, setMudo] = useState(false);
   const ultimaRef = useRef("");
+  const tentativasRef = useRef(0);
+  const toqueRef = useRef<{ x: number; y: number } | null>(null);
+  const tocar = () => { try { navigator.vibrate?.(10); } catch { /* aparelho sem vibração */ } };
   const fimRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const carregandoRef = useRef(false);
@@ -135,7 +156,7 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
     setConversas((prev) => {
       const titulo = (reais.find((m) => m.role === "user")?.text ?? "Conversa").slice(0, 60);
       const resto = prev.filter((c) => c.id !== atualId);
-      const lista = [{ id: atualId, titulo, msgs: reais, atualizada: Date.now() }, ...resto].slice(0, 40);
+      const lista = [{ id: atualId, titulo, msgs: reais.map((m) => ({ ...m, novo: false })), atualizada: Date.now() }, ...resto].slice(0, 40);
       try { localStorage.setItem(chave, JSON.stringify(lista)); } catch { /* armazenamento cheio: segue sem guardar */ }
       return lista;
     });
@@ -145,6 +166,7 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
     const t = (livre ?? texto).trim();
     if (!t || carregandoRef.current) return;
     voiceRef.current?.primeAudio();
+    tocar();
     ultimaRef.current = t;
     if (!reenvio) setMsgs((p) => [...p.filter((m) => m.id !== "saudacao" && m.id !== "sugestoes"), { id: novoId(), role: "user", text: t }]);
     setTexto("");
@@ -160,7 +182,7 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
       let data: any;
       try { data = await res.json(); } catch { throw new Error("Aurora está indisponível agora."); }
       if (!res.ok || data.error) throw new Error(data.error ?? "Aurora está indisponível agora.");
-      setMsgs((p) => [...p, { id: novoId(), role: "aurora", text: data.output ?? "" }]);
+      setMsgs((p) => [...p, { id: novoId(), role: "aurora", text: data.output ?? "", novo: true }]);
       if (data.audioBase64) voiceRef.current?.playAudioBase64(data.audioBase64, () => setFalando(true), () => setFalando(false));
     } catch (e: any) {
       setErro(
@@ -177,11 +199,29 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
   const voiceRef = useRef(voice);
   voiceRef.current = voice;
 
+  const iniciarEscuta = () => voice.startPushToTalk(() => { setOuvindo(true); setParcial(""); }, () => { setOuvindo(false); setParcial(""); }, (t) => setParcial(t));
   const alternarMic = () => {
     if (ouvindo) { voice.stopPushToTalk(); return; }
     if (!voice.isVoiceInputSupported()) { toast.info("Este navegador não tem reconhecimento de voz. Digite a mensagem."); return; }
-    voice.startPushToTalk(() => { setOuvindo(true); setParcial(""); }, () => { setOuvindo(false); setParcial(""); }, (t) => setParcial(t));
+    iniciarEscuta();
   };
+  const ligar = () => {
+    if (!voice.isVoiceInputSupported()) { toast.info("Este navegador não tem reconhecimento de voz. Use o Chrome ou o Safari, ou digite."); return; }
+    voice.primeAudio(); tocar(); tentativasRef.current = 0; setMudo(false); setChamando(true);
+  };
+  const desligar = () => { voice.stopPushToTalk(); setChamando(false); setMudo(false); tocar(); };
+  // Chamada: depois que a Aurora termina de responder (ou fica em silêncio), volta a ouvir sozinha, como numa ligação.
+  useEffect(() => {
+    if (!chamando || mudo || ouvindo || carregando || falando || erro) return;
+    const t = setTimeout(() => {
+      tentativasRef.current += 1;
+      if (tentativasRef.current > 6) { setChamando(false); toast.info("Chamada encerrada: não ouvi nada."); return; }
+      iniciarEscuta();
+    }, 600);
+    return () => clearTimeout(t);
+  }, [chamando, mudo, ouvindo, carregando, falando, erro]);
+  useEffect(() => { if (carregando) tentativasRef.current = 0; }, [carregando]);
+  const ultimaAurora = [...msgs].reverse().find((m) => m.role === "aurora" && m.id !== "saudacao" && m.id !== "sugestoes")?.text ?? "";
 
   const modo: AuroraCoreMode = ouvindo ? "listening" : erro ? "error" : carregando ? "thinking" : falando ? "speaking" : "idle";
 
@@ -193,6 +233,13 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
   };
   const ir = (rota: string) => { setGaveta(null); window.location.href = `${SPY_URL}${rota}`; };
 
+  const curtir = (id: string) => { tocar(); setMsgs((p) => p.map((m) => (m.id === id ? { ...m, curtiu: !m.curtiu } : m))); };
+  const compartilhar = async (texto: string) => {
+    try {
+      if (navigator.share) await navigator.share({ title: "Aurora", text: texto });
+      else { await navigator.clipboard.writeText(texto); toast.success("Resposta copiada."); }
+    } catch { /* compartilhamento cancelado */ }
+  };
   const convidar = async () => {
     const url = window.location.origin;
     try {
@@ -226,7 +273,7 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
   const Tarefa = ({ t }: { t: any }) => {
     const feita = t.status === "Concluída";
     return (
-      <div className="aa-item">
+      <div className="aa-item" role="button" tabIndex={0} onClick={() => ir("/app/tarefas")} onKeyDown={(e) => e.key === "Enter" && ir("/app/tarefas")}>
         <div className="aa-ico">{feita ? <Check size={24} /> : <Clock size={22} />}</div>
         <div><h4>{t.title}</h4><p>{feita ? "Concluída" : t.status}{t.due_date ? ` · ${hora(t.due_date)}` : ""}</p></div>
       </div>
@@ -264,7 +311,17 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
       </nav>
 
       {/* ── conversa ── */}
-      <div className="aa-main">
+      <div
+        className="aa-main"
+        onTouchStart={(e) => { const t = e.touches[0]; toqueRef.current = { x: t.clientX, y: t.clientY }; }}
+        onTouchEnd={(e) => {
+          const ini = toqueRef.current; toqueRef.current = null; if (!ini) return;
+          const t = e.changedTouches[0]; const dx = t.clientX - ini.x, dy = Math.abs(t.clientY - ini.y);
+          if (dy > 60) return;
+          if (!gaveta && ini.x < 36 && dx > 70) setGaveta("conversas");
+          else if (gaveta && dx < -70) setGaveta(null);
+        }}
+      >
         <header className="aa-top">
           {semRede && <div className="aa-offline" role="status">Sem internet</div>}
           <button className="aa-pill" onClick={() => setGaveta("conversas")} aria-label="Conversas"><Linhas /><span>Conversas</span></button>
@@ -273,9 +330,9 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
             <div className="aa-name">Aurora</div>
           </div>
           <div className="aa-top-right">
-            <button className="aa-pill" onClick={alternarMic}><Phone size={22} /><span>{ouvindo ? "Ouvindo…" : "Ligar"}</span></button>
+            <button className="aa-pill" onClick={ligar}><Phone size={22} /><span>Ligar</span></button>
             <button className="aa-pill" onClick={convidar}><Gift size={22} /><span>Convidar</span></button>
-            <button className="aa-circle" onClick={alternarMic} aria-label="Ligar"><Phone size={24} /></button>
+            <button className="aa-circle" onClick={ligar} aria-label="Ligar"><Phone size={24} /></button>
             <button className="aa-circle" onClick={convidar} aria-label="Convidar"><Gift size={24} /></button>
           </div>
         </header>
@@ -292,19 +349,33 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
                 </div>
               </div>
             )}
-            {msgs.filter((m) => !vazio).map((m) => (
-              <div key={m.id} className={`aa-msg ${m.role}`}>
-                {m.role === "aurora" ? <Corpo texto={m.text} /> : <p>{m.text}</p>}
-                {m.role === "aurora" && m.id !== "saudacao" && m.id !== "sugestoes" && (
-                  <div className="aa-acoes">
-                    <button aria-label="Copiar resposta" title="Copiar" onClick={() => { navigator.clipboard?.writeText(m.text).then(() => { setCopiado(m.id); setTimeout(() => setCopiado(null), 1800); }).catch(() => toast.info("Não consegui copiar neste aparelho.")); }}>
-                      {copiado === m.id ? <Check size={18} /> : <Copy size={18} />}
-                    </button>
-                  </div>
-                )}
-                {m.opcoes?.map((o) => <button key={o} className="aa-opt" onClick={() => enviar(o)}>{o}</button>)}
-              </div>
-            ))}
+            {msgs.filter((m) => !vazio).map((m, i, lista) => {
+              const real = m.role === "aurora" && m.id !== "saudacao" && m.id !== "sugestoes";
+              const ultima = i === lista.length - 1;
+              const fim = () => setMsgs((p) => p.map((x) => (x.id === m.id ? { ...x, novo: false } : x)));
+              return (
+                <div key={m.id} className={`aa-msg ${m.role}`} onClick={m.novo ? fim : undefined}>
+                  {m.role === "aurora"
+                    ? (m.novo ? <Digitando texto={m.text} aoCrescer={() => fimRef.current?.scrollIntoView({ block: "end" })} aoTerminar={fim} /> : <Corpo texto={m.text} />)
+                    : <p>{m.text}</p>}
+                  {real && !m.novo && (
+                    <div className="aa-acoes">
+                      <button className={m.curtiu ? "on" : ""} aria-label={m.curtiu ? "Remover curtida" : "Curtir"} aria-pressed={!!m.curtiu} onClick={() => curtir(m.id)}><Heart size={19} fill={m.curtiu ? "currentColor" : "none"} /></button>
+                      <button aria-label="Compartilhar" title="Compartilhar" onClick={() => compartilhar(m.text)}><Share2 size={19} /></button>
+                      <button aria-label="Copiar resposta" title="Copiar" onClick={() => { navigator.clipboard?.writeText(m.text).then(() => { setCopiado(m.id); setTimeout(() => setCopiado(null), 1800); }).catch(() => toast.info("Não consegui copiar neste aparelho.")); }}>
+                        {copiado === m.id ? <Check size={19} /> : <Copy size={19} />}
+                      </button>
+                    </div>
+                  )}
+                  {m.opcoes?.map((o) => <button key={o} className="aa-opt" onClick={() => enviar(o)}>{o}</button>)}
+                  {real && !m.novo && ultima && !carregando && (
+                    <div className="aa-follow">
+                      {["Explique melhor", "Qual o próximo passo?", "Resuma em 2 linhas"].map((o) => <button key={o} onClick={() => enviar(o)}>{o}</button>)}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
             {carregando && <div className="aa-dots" aria-label="Aurora está respondendo"><span>•</span><span>•</span><span>•</span></div>}
             {erro && <div className="aa-error" role="alert">{erro}{ultimaRef.current && <button onClick={() => enviar(ultimaRef.current, true)}>Tentar de novo</button>}</div>}
             <div ref={fimRef} />
@@ -364,6 +435,18 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
         )}
       </div>
 
+      {chamando && (
+        <div className="aa-call" role="dialog" aria-label="Chamada com a Aurora">
+          <div className="aa-call-top"><strong>Aurora</strong><span>{ouvindo ? "Ouvindo…" : carregando ? "Pensando…" : falando ? "Falando…" : mudo ? "Microfone desligado" : "Conectada"}</span></div>
+          <div className="aa-call-orb"><Avatar modo={modo} tamanho={230} /></div>
+          <p className="aa-call-text" aria-live="polite">{ouvindo ? (parcial || "Pode falar…") : carregando ? "" : (ultimaAurora || "Diga o que você precisa.").replace(/\*+/g, "").slice(0, 280)}</p>
+          <div className="aa-call-btns">
+            <button className={mudo ? "off" : ""} aria-label={mudo ? "Ligar o microfone" : "Desligar o microfone"} onClick={() => { if (!mudo) voice.stopPushToTalk(); setMudo((m) => !m); }}>{mudo ? <MicOff size={26} /> : <Mic size={26} />}</button>
+            <button className="end" aria-label="Encerrar chamada" onClick={desligar}><PhoneOff size={28} /></button>
+          </div>
+        </div>
+      )}
+
       {aviso && <div className="aa-toast" role="status">{aviso}</div>}
 
       {/* ── painel da Aurora (computador) ── */}
@@ -384,7 +467,7 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
             <Secao id="prog" titulo={`${proximas.length} reunião${proximas.length === 1 ? "" : "ões"} agendada${proximas.length === 1 ? "" : "s"}`}>
               {proximas.length === 0 && <div className="aa-empty">Nenhuma reunião marcada.</div>}
               {proximas.map((r) => (
-                <div className="aa-item" key={r.id}>
+                <div className="aa-item" key={r.id} role="button" tabIndex={0} onClick={() => ir("/app/agenda/reunioes")} onKeyDown={(e) => e.key === "Enter" && ir("/app/agenda/reunioes")}>
                   <div className="aa-ico clock"><Clock size={26} /></div>
                   <div><h4>{r.leadName || r.companyName || "Reunião"}</h4><p>{quando(r.scheduledAt)}</p>{r.closerName && <p>{r.closerName}</p>}</div>
                 </div>

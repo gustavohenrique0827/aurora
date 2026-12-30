@@ -22,7 +22,7 @@ export type AuroraCoreMode =
 export type AuroraCoreMood = "neutral" | "positive" | "alert";
 
 export const MOOD_COLOR: Record<AuroraCoreMood, [number, number, number]> = {
-  neutral: [0.31, 0.84, 1.0],
+  neutral: [0.62, 0.40, 1.0],
   positive: [0.36, 1.0, 0.69],
   alert: [1.0, 0.36, 0.48],
 };
@@ -40,7 +40,7 @@ export const MODE_PULSE_SPEED: Record<AuroraCoreMode, number> = {
 };
 
 export const MODE_COLOR_OVERRIDE: Partial<Record<AuroraCoreMode, [number, number, number]>> = {
-  analyzing: [0.72, 0.35, 1.0], // Violet / Holographic Magenta
+  analyzing: [0.86, 0.46, 1.0], // violeta rosado
   executing: [0.2, 0.95, 0.65], // Emerald Tech Neon
   warning: [1.0, 0.72, 0.18], // Amber warning
   success: [0.15, 1.0, 0.85], // Bright Cyan-Green Success
