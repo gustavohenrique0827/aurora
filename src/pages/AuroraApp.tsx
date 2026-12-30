@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUp, Check, ChevronDown, Copy, Heart, MicOff, PhoneOff, Share2, ClipboardList, Clock, Download, Gift, LayoutGrid, Lightbulb, List, Mic, MessageCircle,
+  ArrowLeft, ArrowUp, Check, ChevronDown, Copy, Heart, MicOff, PhoneOff, Share2, ClipboardList, Clock, Download, Gift, LayoutGrid, Lightbulb, List, Mic, MessageCircle,
   LogOut, Menu, Phone, Plus, Search, ShieldCheck, Sparkles, SquarePlus, SquareCheckBig,
 } from "lucide-react";
 import { SPY_URL, spyFetch } from "../lib/supabase";
+import { createContext, useContext } from "react";
 import type { Perfil } from "../lib/dados";
 import Checklist from "./Checklist";
 import Ideias from "./Ideias";
@@ -31,8 +32,19 @@ function quando(iso: string): string {
 }
 
 /** Negrito (**assim**) dentro de uma linha. */
+const AbrirLink = createContext<(destino: string) => void>(() => {});
+const PADRAO_LINK = /(https?:\/\/[^\s)<>]+|\/app\/[^\s)<>]*)/g;
+/** Endereços na resposta viram link: os do SPY abrem aqui dentro, os de fora abrem em nova aba. */
+function ComLinks({ texto }: { texto: string }) {
+  const abrir = useContext(AbrirLink);
+  return <>{texto.split(PADRAO_LINK).map((p, i) => {
+    if (i % 2 === 0) return <span key={i}>{p}</span>;
+    const limpo = p.replace(/[.,;:!?]+$/, ""); const resto = p.slice(limpo.length);
+    return <span key={i}><a className="aa-link" href={limpo} onClick={(e) => { e.preventDefault(); abrir(limpo); }}>{limpo.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}</a>{resto}</span>;
+  })}</>;
+}
 function Inline({ texto }: { texto: string }) {
-  return <>{trechosDaResposta(texto).map((t, i) => (t.negrito ? <b key={i}>{t.texto}</b> : <span key={i}>{t.texto}</span>))}</>;
+  return <>{trechosDaResposta(texto).map((t, i) => (t.negrito ? <b key={i}><ComLinks texto={t.texto} /></b> : <span key={i}><ComLinks texto={t.texto} /></span>))}</>;
 }
 
 /** Resposta da Aurora: parágrafos e listas ("- item", "• item", "1. item"), como no app de referência. */
@@ -119,6 +131,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
     try { return JSON.parse(localStorage.getItem(chave) || "[]"); } catch { return []; }
   });
   const [atualId, setAtualId] = useState<string>(() => novoId());
+  const [pilha, setPilha] = useState<string[]>([]);   // conversas por onde passei, para o botão Voltar
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [texto, setTexto] = useState("");
   const [carregando, setCarregando] = useState(false);
@@ -241,8 +254,23 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
   const escrevendo = msgs.some((m) => m.novo);
   const modo: MascoteModo = ouvindo ? "listening" : erro ? "error" : carregando ? "thinking" : falando ? "speaking" : escrevendo ? "writing" : vista !== "chat" ? "viewing" : texto.trim() ? "typing" : "idle";
 
-  const nova = () => { setAtualId(novoId()); setMsgs([]); setErro(null); setGaveta(null); };
-  const abrir = (c: Conversa) => { setAtualId(c.id); setMsgs(c.msgs); setErro(null); setGaveta(null); };
+  const guardarAtual = () => { if (conversas.some((c) => c.id === atualId)) setPilha((p) => [...p.filter((x) => x !== atualId), atualId].slice(-20)); };
+  const nova = () => {
+    const vazia = msgs.every((m) => m.id === "saudacao");
+    if (!vazia) guardarAtual();
+    if (!vazia) { setAtualId(novoId()); setMsgs([]); }
+    setErro(null); setGaveta(null); setVista("chat");
+  };
+  const abrir = (c: Conversa) => { if (c.id !== atualId) guardarAtual(); setAtualId(c.id); setMsgs(c.msgs); setErro(null); setGaveta(null); setVista("chat"); };
+  const voltar = () => {
+    const lista = [...pilha];
+    while (lista.length) { const id = lista.pop()!; const c = conversas.find((x) => x.id === id); if (c) { setPilha(lista); setAtualId(c.id); setMsgs(c.msgs); setErro(null); setVista("chat"); return; } }
+    setPilha([]); setAtualId(novoId()); setMsgs([]); setVista("chat");
+  };
+  const abrirLink = (destino: string) => {
+    const m = destino.match(/^https?:\/\/(?:www\.)?spycrm\.com\.br(\/app\/[^\s]*)$/i);
+    if (m) ir(m[1]); else if (destino.startsWith("/app/")) ir(destino); else window.open(destino, "_blank", "noopener,noreferrer");
+  };
   const sugestoes = () => {
     setAba("atalhos");
     setMsgs((p) => [...p.filter((m) => m.id !== "sugestoes"), { id: "sugestoes", role: "aurora", text: "Posso ajudar com isto agora:", opcoes: ATALHOS_AURORA }]);
@@ -314,17 +342,21 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
   const Linhas = () => <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M4 9h18M4 17h18" /></svg>;
 
   return (
+    <AbrirLink.Provider value={abrirLink}>
     <div className={`aa-root${vazio ? " vazio" : ""}`}>
       {/* ── barra lateral (computador) ── */}
       <nav className="aa-sb" aria-label="Navegação">
         <div className="aa-sb-brand">
-          <Avatar modo={modo} tamanho={40} />
+          <img src="/spy-icon.png" alt="SPY" />
           <div><strong>Aurora</strong><small><i /> Inteligência Comercial</small></div>
         </div>
         <div className="aa-sb-grupo">Aurora</div>
         <button className={`aa-sb-item${vista === "chat" ? " on" : ""}`} onClick={() => setVista("chat")}><MessageCircle size={20} /> Conversa</button>
         <button className="aa-sb-item" onClick={nova}><SquarePlus size={20} /> Nova conversa</button>
-        <button className="aa-sb-item" onClick={() => setGaveta("conversas")}><Search size={20} /> Buscar conversas</button>
+        <div className="aa-sb-grupo">Conversas recentes</div>
+        {conversas.length === 0 && <div className="aa-empty" style={{ padding: "2px 12px" }}>Nenhuma ainda.</div>}
+        {conversas.slice(0, 6).map((c) => <button key={c.id} className={`aa-sb-conv${c.id === atualId && vista === "chat" ? " on" : ""}`} onClick={() => abrir(c)} title={c.titulo}><MessageCircle size={16} /><span>{c.titulo}</span></button>)}
+        <button className="aa-sb-mais" onClick={() => setGaveta("conversas")}>{conversas.length > 6 ? "Ver todas e buscar" : "Buscar conversas"}</button>
         <div className="aa-sb-grupo">Do SPY, aqui dentro</div>
         <button className={`aa-sb-item${vista === "checklist" ? " on" : ""}`} onClick={() => setVista("checklist")}><SquareCheckBig size={20} /> Checklist{pendentesHoje > 0 && <em>{pendentesHoje}</em>}</button>
         <button className={`aa-sb-item${vista === "ideias" ? " on" : ""}`} onClick={() => setVista("ideias")}><Lightbulb size={20} /> Ideias</button>
@@ -354,6 +386,9 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
       >
         <header className="aa-bar">
           {semRede && <div className="aa-offline" role="status">Sem internet</div>}
+          {vista === "chat" && pilha.length > 0
+            ? <button className="aa-bar-voltar" onClick={voltar} aria-label="Voltar à conversa anterior" title="Voltar à conversa anterior"><ArrowLeft size={22} /></button>
+            : vista !== "chat" ? <button className="aa-bar-voltar" onClick={() => setVista("chat")} aria-label="Voltar para a conversa" title="Voltar para a conversa"><ArrowLeft size={22} /></button> : null}
           <button className="aa-bar-menu" onClick={() => setGaveta("menu")} aria-label="Abrir o menu"><Menu size={24} /></button>
           <div className="aa-bar-titulo">
             <span className="aa-bar-orb"><Avatar modo={modo} tamanho={36} /></span>
@@ -528,5 +563,6 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
         )}
       </aside>}
     </div>
+    </AbrirLink.Provider>
   );
 }

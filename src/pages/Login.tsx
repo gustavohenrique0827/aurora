@@ -46,6 +46,7 @@ export default function Login() {
       <form onSubmit={entrar}>
         <div className="aa-avatar" style={{ width: 130, height: 150 }}><AuroraMascote modo="idle" size={130} /></div>
         <h1>Aurora <span className="aa-sub">Inteligência Comercial</span></h1>
+        <div className="aa-login-spy"><img src="/spy-icon.png" alt="" /> Entre com a sua conta do SPY</div>
         <p>Entre com o mesmo e-mail e a mesma senha que você usa no SPY.</p>
         <input type="email" autoComplete="username" inputMode="email" placeholder="E-mail do SPY" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <div className="aa-pass">
