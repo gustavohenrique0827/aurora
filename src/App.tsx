@@ -1,16 +1,10 @@
 import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
+import { carregarPerfil, listarReunioes, listarTarefas, type Perfil } from "./lib/dados";
 import Login from "./pages/Login";
 import AuroraApp from "./pages/AuroraApp";
 
-const FUSO = "America/Sao_Paulo";
-const dia = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: FUSO });
-
-/**
- * Aurora App — aplicativo separado do SPY, ligado a ele por três coisas: o mesmo login (Supabase), as mesmas
- * permissões (a RLS do banco) e a mesma Aurora (POST /api/ai/aurora-chat no SPY, que repassa ao n8n).
- */
 class Protecao extends Component<{ children: ReactNode }, { caiu: boolean }> {
   state = { caiu: false };
   static getDerivedStateFromError() { return { caiu: true }; }
@@ -25,9 +19,13 @@ class Protecao extends Component<{ children: ReactNode }, { caiu: boolean }> {
   }
 }
 
+/**
+ * Aurora App — aplicativo separado do SPY, ligado a ele: mesmo login (Supabase), mesmas permissões (a RLS do banco),
+ * mesma Aurora (POST /api/ai/aurora-chat no SPY, que repassa ao n8n) e os mesmos dados (tarefas, ideias, reuniões).
+ */
 function Conteudo() {
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined);
-  const [nome, setNome] = useState("");
+  const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [tasks, setTasks] = useState<any[]>([]);
   const [reunioes, setReunioes] = useState<any[]>([]);
 
@@ -38,39 +36,31 @@ function Conteudo() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  // Nome, tarefas de ontem/hoje e próximas reuniões (a RLS já limita ao que a pessoa pode ver).
-  const carregar = useCallback(async (uid: string) => {
-    if (!supabase) return;
-    const ini = new Date(Date.now() - 2 * 86400000).toISOString();
-    const fim = new Date(Date.now() + 2 * 86400000).toISOString();
-    const [u, t, r] = await Promise.all([
-      supabase.from("users").select("name").eq("id", uid).maybeSingle(),
-      supabase.from("tasks").select("id,title,status,due_date,deleted_at").is("deleted_at", null).gte("due_date", ini).lte("due_date", fim).order("due_date").limit(200),
-      supabase.from("reunioes").select('id,leadName,companyName,closerName,scheduledAt,status').eq("status", "Agendada").gte("scheduledAt", new Date(Date.now() - 5 * 60000).toISOString()).order("scheduledAt").limit(6),
-    ]);
-    setNome(u.data?.name ?? "");
-    setTasks((t.data ?? []).filter((x: any) => [dia(new Date()), dia(new Date(Date.now() - 86400000))].includes(dia(new Date(x.due_date)))));
-    setReunioes(r.data ?? []);
-  }, []);
+  // Quem é a pessoa (nome, empresa, colaborador) e o que mostrar; sempre filtrado pela empresa dela.
+  const recarregar = useCallback(async (p?: Perfil | null) => {
+    const alvo = p ?? perfil;
+    if (!alvo?.tenantId) return;
+    const [t, r] = await Promise.all([listarTarefas(alvo.tenantId), listarReunioes(alvo.tenantId)]);
+    setTasks(t); setReunioes(r);
+  }, [perfil]);
 
   useEffect(() => {
-    if (!sessao) return;
-    carregar(sessao.user.id);
-    const t = setInterval(() => carregar(sessao.user.id), 120000);
+    if (!sessao) { setPerfil(null); setTasks([]); setReunioes([]); return; }
+    let vivo = true;
+    carregarPerfil(sessao.user.id, (sessao.user.user_metadata?.name as string) || "").then((p) => { if (vivo) { setPerfil(p); void recarregar(p); } });
+    return () => { vivo = false; };
+  }, [sessao?.user.id]);
+
+  useEffect(() => {
+    if (!perfil?.tenantId) return;
+    const t = setInterval(() => void recarregar(perfil), 120000);
     return () => clearInterval(t);
-  }, [sessao, carregar]);
+  }, [perfil, recarregar]);
 
   if (sessao === undefined) return <div className="aa-boot" />;
   if (!sessao) return <Login />;
-  return (
-    <AuroraApp
-      key={sessao.user.id}
-      user={{ id: sessao.user.id, name: nome || (sessao.user.user_metadata?.name as string) || "" }}
-      tasks={tasks}
-      reunioes={reunioes}
-      onSair={() => supabase?.auth.signOut()}
-    />
-  );
+  if (!perfil) return <div className="aa-boot" />;
+  return <AuroraApp key={perfil.id} perfil={perfil} tasks={tasks} reunioes={reunioes} recarregar={() => void recarregar()} onSair={() => supabase?.auth.signOut()} />;
 }
 
 export default function App() { return <Protecao><Conteudo /></Protecao>; }

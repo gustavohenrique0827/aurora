@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUp, Check, ChevronDown, Copy, Heart, MicOff, PhoneOff, Share2, ClipboardList, Clock, Download, Gift, LayoutGrid, Lightbulb, List, Mic, MessageCircle,
-  LogOut, Phone, Plus, Search, ShieldCheck, Sparkles, SquarePlus, SquareCheckBig,
+  LogOut, Menu, Phone, Plus, Search, ShieldCheck, Sparkles, SquarePlus, SquareCheckBig,
 } from "lucide-react";
 import { SPY_URL, spyFetch } from "../lib/supabase";
+import type { Perfil } from "../lib/dados";
+import Checklist from "./Checklist";
+import Ideias from "./Ideias";
+import SpyEmbed from "./SpyEmbed";
 import { ATALHOS_AURORA, primeiroNome, saudacaoDaAurora, trechosDaResposta } from "../lib/auroraChat";
 import { useAuroraVoice } from "../hooks/useAuroraVoice";
 import { AuroraCore2D } from "../components/AuroraCore2D";
@@ -92,7 +96,12 @@ const ICONE = 26;
  * com ícone e nome "Aurora"). Fala com o mesmo POST /api/ai/aurora-chat do balão do SPY — quem decide quem é a
  * pessoa e o que ela pode ver continua sendo o n8n, a partir do token de login.
  */
-export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { id: string; name: string }; tasks: any[]; reunioes: any[]; onSair: () => void }) {
+type Vista = "chat" | "checklist" | "ideias" | "spy";
+
+export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair }: { perfil: Perfil; tasks: any[]; reunioes: any[]; recarregar: () => void; onSair: () => void }) {
+  const user = { id: perfil.id, name: perfil.nome };
+  const [vista, setVista] = useState<Vista>("chat");
+  const [spyRota, setSpyRota] = useState("/app/dashboard");
   const [aviso, setAviso] = useState<string | null>(null);
   const toast = {
     info: (m: string) => { setAviso(m); setTimeout(() => setAviso(null), 5000); },
@@ -231,7 +240,11 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
     setAba("atalhos");
     setMsgs((p) => [...p.filter((m) => m.id !== "sugestoes"), { id: "sugestoes", role: "aurora", text: "Posso ajudar com isto agora:", opcoes: ATALHOS_AURORA }]);
   };
-  const ir = (rota: string) => { setGaveta(null); window.location.href = `${SPY_URL}${rota}`; };
+  const ir = (rota: string) => {
+    setGaveta(null);
+    if (rota.startsWith("/app/tarefas")) setVista("checklist");
+    else { setSpyRota(rota); setVista("spy"); }
+  };
 
   const curtir = (id: string) => { tocar(); setMsgs((p) => p.map((m) => (m.id === id ? { ...m, curtiu: !m.curtiu } : m))); };
   const compartilhar = async (texto: string) => {
@@ -288,26 +301,36 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
     </div>
   );
 
+  const pendentesHoje = useMemo(() => (tasks ?? []).filter((t) => t.status !== "Concluída" && t.status !== "Cancelado" && t.due_date && dia(t.due_date) <= hoje).length, [tasks, hoje]);
   const vazio = msgs.length === 1 && msgs[0].id === "saudacao";
   const filtradas = conversas.filter((c) => !busca || c.titulo.toLowerCase().includes(busca.toLowerCase()));
   const Linhas = () => <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M4 9h18M4 17h18" /></svg>;
 
   return (
     <div className={`aa-root${vazio ? " vazio" : ""}`}>
-      {/* ── rail (computador) ── */}
-      <nav className="aa-rail" aria-label="Aurora">
-        <button className="aa-rail-btn on" title="Conversa" aria-label="Conversa"><MessageCircle size={ICONE} /></button>
-        <button className="aa-rail-btn" title="Buscar conversas" aria-label="Buscar conversas" onClick={() => setGaveta("conversas")}><Search size={ICONE} /></button>
-        <button className="aa-rail-btn" title="Central de Vendas" aria-label="Central de Vendas" onClick={() => ir("/app/crm/pipeline")}><ClipboardList size={ICONE} /></button>
-        <button className="aa-rail-btn" title="Sugestões" aria-label="Sugestões" onClick={sugestoes}><Lightbulb size={ICONE} /></button>
-        <button className="aa-rail-btn" title="Tarefas" aria-label="Tarefas" onClick={() => ir("/app/tarefas")}><SquareCheckBig size={ICONE} /></button>
-        <button className="aa-rail-btn" title="Inteligência" aria-label="Inteligência" onClick={() => ir("/app/ia")}><Sparkles size={ICONE} /></button>
-        <div className="aa-rail-sep" />
-        <button className="aa-rail-btn" title="Painel" aria-label="Painel" onClick={() => ir("/app/dashboard")}><LayoutGrid size={ICONE} /></button>
-        <button className="aa-rail-btn" title="Nova conversa" aria-label="Nova conversa" onClick={nova}><SquarePlus size={ICONE} /></button>
-        <div className="aa-rail-grow" />
-        <button className="aa-rail-btn" title="Instalar app" aria-label="Instalar app" onClick={instalarApp}><Download size={ICONE} /></button>
-        <button className="aa-rail-btn" title="Menu" aria-label="Menu" onClick={() => setGaveta("menu")}><Linhas /></button>
+      {/* ── barra lateral (computador) ── */}
+      <nav className="aa-sb" aria-label="Navegação">
+        <div className="aa-sb-brand">
+          <Avatar modo={modo} tamanho={40} />
+          <div><strong>Aurora</strong><small><i /> Conectada ao SPY</small></div>
+        </div>
+        <div className="aa-sb-grupo">Aurora</div>
+        <button className={`aa-sb-item${vista === "chat" ? " on" : ""}`} onClick={() => setVista("chat")}><MessageCircle size={20} /> Conversa</button>
+        <button className="aa-sb-item" onClick={nova}><SquarePlus size={20} /> Nova conversa</button>
+        <button className="aa-sb-item" onClick={() => setGaveta("conversas")}><Search size={20} /> Buscar conversas</button>
+        <div className="aa-sb-grupo">Do SPY, aqui dentro</div>
+        <button className={`aa-sb-item${vista === "checklist" ? " on" : ""}`} onClick={() => setVista("checklist")}><SquareCheckBig size={20} /> Checklist{pendentesHoje > 0 && <em>{pendentesHoje}</em>}</button>
+        <button className={`aa-sb-item${vista === "ideias" ? " on" : ""}`} onClick={() => setVista("ideias")}><Lightbulb size={20} /> Ideias</button>
+        <button className={`aa-sb-item${vista === "spy" && spyRota.startsWith("/app/crm") ? " on" : ""}`} onClick={() => ir("/app/crm/pipeline")}><ClipboardList size={20} /> Central de Vendas</button>
+        <button className={`aa-sb-item${vista === "spy" && spyRota.startsWith("/app/agenda") ? " on" : ""}`} onClick={() => ir("/app/agenda/reunioes")}><Clock size={20} /> Reuniões</button>
+        <button className={`aa-sb-item${vista === "spy" && !spyRota.startsWith("/app/crm") && !spyRota.startsWith("/app/agenda") ? " on" : ""}`} onClick={() => ir("/app/dashboard")}><LayoutGrid size={20} /> SPY completo</button>
+        <div className="aa-sb-grow" />
+        <button className="aa-sb-item" onClick={instalarApp}><Download size={20} /> Instalar o app</button>
+        <div className="aa-sb-user">
+          <span className="aa-sb-ini" aria-hidden>{(primeiroNome(user.name) || "?").charAt(0)}</span>
+          <div><strong>{primeiroNome(user.name) || "Você"}</strong><small>Conta do SPY</small></div>
+          <button aria-label="Sair da conta" title="Sair da conta" onClick={onSair}><LogOut size={19} /></button>
+        </div>
       </nav>
 
       {/* ── conversa ── */}
@@ -322,21 +345,28 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
           else if (gaveta && dx < -70) setGaveta(null);
         }}
       >
-        <header className="aa-top">
+        <header className="aa-bar">
           {semRede && <div className="aa-offline" role="status">Sem internet</div>}
-          <button className="aa-pill" onClick={() => setGaveta("conversas")} aria-label="Conversas"><Linhas /><span>Conversas</span></button>
-          <div className="aa-center-chip">
-            <Avatar modo={modo} tamanho={62} />
-            <div className="aa-name">Aurora</div>
+          <button className="aa-bar-menu" onClick={() => setGaveta("menu")} aria-label="Abrir o menu"><Menu size={24} /></button>
+          <div className="aa-bar-titulo">
+            <span className="aa-bar-orb"><Avatar modo={modo} tamanho={36} /></span>
+            <div>
+              <strong>{vista === "chat" ? "Aurora" : vista === "checklist" ? "Checklist" : vista === "ideias" ? "Ideias" : "SPY"}</strong>
+              <small>{vista === "chat" ? (ouvindo ? "Ouvindo…" : carregando ? "Pensando…" : falando ? "Falando…" : "Conectada ao SPY") : vista === "spy" ? "SPY dentro da Aurora" : "Sincronizado com o SPY"}</small>
+            </div>
           </div>
-          <div className="aa-top-right">
-            <button className="aa-pill" onClick={ligar}><Phone size={22} /><span>Ligar</span></button>
-            <button className="aa-pill" onClick={convidar}><Gift size={22} /><span>Convidar</span></button>
-            <button className="aa-circle" onClick={ligar} aria-label="Ligar"><Phone size={24} /></button>
-            <button className="aa-circle" onClick={convidar} aria-label="Convidar"><Gift size={24} /></button>
+          <div className="aa-bar-acoes">
+            {vista === "chat" && <button className="aa-bar-btn primario" onClick={ligar} aria-label="Ligar para a Aurora"><Phone size={20} /><span>Ligar</span></button>}
+            {vista === "chat" && <button className="aa-bar-btn" onClick={() => setGaveta("conversas")} aria-label="Conversas"><List size={20} /><span>Conversas</span></button>}
+            <button className="aa-bar-btn icone" onClick={convidar} aria-label="Convidar"><Gift size={20} /></button>
           </div>
         </header>
 
+        {vista === "checklist" && <Checklist perfil={perfil} tasks={tasks} recarregar={recarregar} avisar={toast.info} abrirNoSpy={ir} />}
+        {vista === "ideias" && <Ideias perfil={perfil} avisar={toast.info} abrirNoSpy={ir} />}
+        {vista === "spy" && <SpyEmbed rota={spyRota} trocar={setSpyRota} />}
+
+        {vista === "chat" && <>
         <div className="aa-scroll">
           <div className="aa-thread" role="log" aria-live="polite" aria-relevant="additions">
             {vazio && (
@@ -400,13 +430,14 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
           <div className="aa-hint">{ouvindo ? "Estou ouvindo… fale agora" : ""}</div>
         </div>
 
+        </>}
+
         <nav className="aa-tabs" aria-label="Navegação">
-          <button className="aa-tab on" aria-label="Conversa"><MessageCircle size={ICONE} fill="currentColor" /></button>
-          <button className="aa-tab" aria-label="Central de Vendas" onClick={() => ir("/app/crm/pipeline")}><ClipboardList size={ICONE} /></button>
-          <button className="aa-tab" aria-label="Sugestões" onClick={sugestoes}><Lightbulb size={ICONE} /></button>
-          <button className="aa-tab" aria-label="Tarefas" onClick={() => ir("/app/tarefas")}><SquareCheckBig size={ICONE} /></button>
-          <button className="aa-tab" aria-label="Inteligência" onClick={() => ir("/app/ia")}><Sparkles size={ICONE} /></button>
-          <button className="aa-tab" aria-label="Menu" onClick={() => setGaveta("menu")}><Linhas /></button>
+          <button className={`aa-tab${vista === "chat" ? " on" : ""}`} onClick={() => setVista("chat")}><MessageCircle size={ICONE} fill={vista === "chat" ? "currentColor" : "none"} /><span>Conversa</span></button>
+          <button className={`aa-tab${vista === "checklist" ? " on" : ""}`} onClick={() => setVista("checklist")}><SquareCheckBig size={ICONE} />{pendentesHoje > 0 && <em>{pendentesHoje}</em>}<span>Checklist</span></button>
+          <button className={`aa-tab${vista === "ideias" ? " on" : ""}`} onClick={() => setVista("ideias")}><Lightbulb size={ICONE} /><span>Ideias</span></button>
+          <button className={`aa-tab${vista === "spy" ? " on" : ""}`} onClick={() => ir(spyRota)}><LayoutGrid size={ICONE} /><span>SPY</span></button>
+          <button className="aa-tab" onClick={() => setGaveta("menu")}><Menu size={ICONE} /><span>Menu</span></button>
         </nav>
 
         {gaveta && <div className="aa-scrim" onClick={() => setGaveta(null)} />}
@@ -422,12 +453,13 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
         {gaveta === "menu" && (
           <aside className="aa-drawer" aria-label="Menu">
             <h3>{user?.name ? user.name.split(" ")[0] : "Menu"}</h3>
-            <button className="aa-nav" onClick={nova}><SquarePlus size={22} /> Nova conversa</button>
+            <button className="aa-nav" onClick={() => { nova(); setVista("chat"); }}><SquarePlus size={22} /> Nova conversa</button>
             <button className="aa-nav" onClick={() => setGaveta("conversas")}><MessageCircle size={22} /> Conversas</button>
-            <button className="aa-nav" onClick={() => ir("/app/dashboard")}><LayoutGrid size={22} /> Abrir o SPY</button>
+            <button className="aa-nav" onClick={() => { setVista("checklist"); setGaveta(null); }}><SquareCheckBig size={22} /> Checklist</button>
+            <button className="aa-nav" onClick={() => { setVista("ideias"); setGaveta(null); }}><Lightbulb size={22} /> Ideias</button>
             <button className="aa-nav" onClick={() => ir("/app/crm/pipeline")}><ClipboardList size={22} /> Central de Vendas</button>
-            <button className="aa-nav" onClick={() => ir("/app/tarefas")}><SquareCheckBig size={22} /> Tarefas</button>
             <button className="aa-nav" onClick={() => ir("/app/agenda/reunioes")}><Clock size={22} /> Reuniões</button>
+            <button className="aa-nav" onClick={() => ir("/app/dashboard")}><LayoutGrid size={22} /> SPY completo</button>
             <button className="aa-nav" onClick={convidar}><Gift size={22} /> Convidar</button>
             <button className="aa-nav" onClick={instalarApp}><Download size={22} /> Instalar o app</button>
             <button className="aa-nav" onClick={onSair}><LogOut size={22} /> Sair da conta</button>
@@ -450,8 +482,7 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
       {aviso && <div className="aa-toast" role="status">{aviso}</div>}
 
       {/* ── painel da Aurora (computador) ── */}
-      <aside className="aa-side" aria-label="Perfil da Aurora">
-        <button className="aa-side-close" aria-label="Sair da conta" title="Sair da conta" onClick={onSair}><LogOut size={24} /></button>
+      {vista === "chat" && <aside className="aa-side" aria-label="Perfil da Aurora">
         <div className="aa-profile">
           <Avatar modo={modo} tamanho={150} />
           <h2>Aurora</h2>
@@ -488,7 +519,7 @@ export default function AuroraApp({ user, tasks, reunioes, onSair }: { user: { i
             {ATALHOS_AURORA.map((a) => <button key={a} className="aa-opt" onClick={() => enviar(a)}>{a}</button>)}
           </div>
         )}
-      </aside>
+      </aside>}
     </div>
   );
 }
