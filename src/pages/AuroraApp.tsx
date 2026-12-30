@@ -417,7 +417,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
           <div className="aa-thread" role="log" aria-live="polite" aria-relevant="additions">
             {vazio && (
               <div className="aa-hero">
-                <div className="aa-orb"><Avatar modo={modo} tamanho={260} /></div>
+                <div className="aa-orb"><Avatar modo={modo} tamanho={300} /></div>
                 <h1>Olá{primeiroNome(user?.name) ? `, ${primeiroNome(user?.name)}` : ""}</h1>
                 <p>Sou a Aurora. Como posso ajudar?</p>
                 <div className="aa-chips">

@@ -464,3 +464,14 @@ html, body, #root { height: 100%; margin: 0; }
 @keyframes ap-flutua { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-2px) } }
 @media (prefers-reduced-motion: reduce) { .ap-olhos, .ap-corpo { animation: none; } }
 .aa-bar-orb, .aa-sb-brand .aa-avatar { background: linear-gradient(145deg, #3a2a66, #1f1838) !important; }
+
+/* ═══ v8: Aurora holograma ═══ */
+.ap-anel { transform-origin: 50px 50px; animation: ap-gira 14s linear infinite; }
+.ap-joia { animation: ap-pulsa 2.4s ease-in-out infinite; transform-origin: 50px 25px; }
+@keyframes ap-gira { to { transform: rotate(360deg) } }
+@keyframes ap-pulsa { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+.aa-orb { background: radial-gradient(closest-side, color-mix(in srgb, var(--aa-accent) 22%, transparent), transparent 75%) !important; padding: 0 !important; }
+.aa-orb .aa-avatar { filter: drop-shadow(0 0 22px rgba(139,92,246,.35)); }
+.aa-hero { margin-top: 0; }
+.aa-bar-orb, .aa-sb-brand .aa-avatar { overflow: hidden !important; }
+@media (prefers-reduced-motion: reduce) { .ap-anel, .ap-joia { animation: none; } }
