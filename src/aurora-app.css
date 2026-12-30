@@ -398,7 +398,7 @@ html, body, #root { height: 100%; margin: 0; }
 .aa-bar-orb, .aa-sb-brand .aa-avatar { border-radius: 999px !important; overflow: hidden !important; background: linear-gradient(145deg, #3a2a66, #1f1838) !important; box-shadow: 0 0 0 1.5px rgba(255,255,255,.1) !important; }
 .aa-orb { background: radial-gradient(closest-side, color-mix(in srgb, var(--aa-accent) 38%, transparent), transparent 72%) !important; animation: none !important; box-shadow: none !important; padding: 18px 40px 0 !important; border-radius: 0 !important; }
 .aa-orb .aa-avatar { animation: none !important; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.aa-profile .aa-avatar { width: 170px !important; height: 198px !important; }
+.aa-profile .aa-avatar { width: 210px !important; height: 248px !important; }
 .aa-call-orb .aa-avatar { filter: drop-shadow(0 12px 40px color-mix(in srgb, var(--aa-accent) 60%, transparent)); }
 .aa-login .aa-avatar { margin: 0 auto 6px; }
 .aa-sub { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--aa-accent-2); }

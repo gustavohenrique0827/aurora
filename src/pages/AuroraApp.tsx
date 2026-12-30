@@ -12,6 +12,8 @@ import SpyEmbed from "./SpyEmbed";
 import { ATALHOS_AURORA, primeiroNome, saudacaoDaAurora, trechosDaResposta } from "../lib/auroraChat";
 import { useAuroraVoice } from "../hooks/useAuroraVoice";
 import { AuroraMascote, type MascoteModo } from "../components/AuroraMascote";
+import { lazy, Suspense } from "react";
+const Mascote3D = lazy(() => import("../components/AuroraMascote3D").then((m) => ({ default: m.AuroraMascote3D })));
 import "../aurora-app.css";
 
 interface Msg { id: string; role: "aurora" | "user"; text: string; opcoes?: string[]; novo?: boolean; curtiu?: boolean }
@@ -101,8 +103,10 @@ function Avatar({ modo, tamanho }: { modo: MascoteModo; tamanho: number }) {
     setTimeout(() => setFeliz(false), 1600);
   };
   return (
-    <div className="aa-avatar" style={{ width: tamanho, height: tamanho >= 90 ? tamanho * 1.16 : tamanho }} onClick={toque}>
-      <AuroraMascote modo={feliz ? "happy" : modo} size={tamanho} />
+    <div className="aa-avatar" style={{ width: tamanho, height: tamanho >= 90 ? Math.round(tamanho * 1.18) : tamanho }} onClick={toque}>
+      {tamanho >= 90
+        ? <Suspense fallback={<AuroraMascote modo="idle" size={tamanho} />}><Mascote3D modo={feliz ? "happy" : modo} size={tamanho} /></Suspense>
+        : <AuroraMascote modo={feliz ? "happy" : modo} size={tamanho} />}
     </div>
   );
 }
@@ -413,7 +417,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
           <div className="aa-thread" role="log" aria-live="polite" aria-relevant="additions">
             {vazio && (
               <div className="aa-hero">
-                <div className="aa-orb"><Avatar modo={modo} tamanho={170} /></div>
+                <div className="aa-orb"><Avatar modo={modo} tamanho={250} /></div>
                 <h1>Olá{primeiroNome(user?.name) ? `, ${primeiroNome(user?.name)}` : ""}</h1>
                 <p>Sou a Aurora. Como posso ajudar?</p>
                 <div className="aa-chips">
@@ -526,7 +530,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
       {/* ── painel da Aurora (computador) ── */}
       {vista === "chat" && <aside className="aa-side" aria-label="Perfil da Aurora">
         <div className="aa-profile">
-          <Avatar modo={modo} tamanho={150} />
+          <Avatar modo={modo} tamanho={210} />
           <h2>Aurora</h2>
           <div className="aa-status"><i><Check size={13} color="#0b2a12" strokeWidth={3.5} /></i> Conectada</div>
         </div>
