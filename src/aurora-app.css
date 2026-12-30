@@ -244,7 +244,7 @@
 @media (min-width: 1000px) { .aa-top { padding-top: 24px; } .aa-scroll { padding-top: 110px; } .aa-composer { padding-bottom: 22px; } .aa-offline { top: 90px; } }
 /* teclado: foco visível */
 .aa-root button:focus-visible, .aa-login input:focus-visible, .aa-login button:focus-visible { outline: 2px solid var(--aa-accent-2, #c4b5fd); outline-offset: 2px; }
-.aa-root { height: 100dvh; }
+.aa-root { height: auto; }
 @media (prefers-reduced-motion: reduce) { .aa-msg, .aa-hero, .aa-drawer, .aa-scrim, .aa-toast, .aa-dots span { animation: none !important; } .aa-scroll { scroll-behavior: auto; } }
 
 /* ═══ Interação (visual de app de conversa) ═══ */
@@ -385,3 +385,10 @@
 @media (max-width: 560px) { .aa-embed-fora span { display: none; } }
 .aa-embed iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 @media (max-width: 560px) { .aa-add:not(.col) input:not([type="datetime-local"]) { flex: 1 1 100%; } .aa-add:not(.col) input[type="datetime-local"] { flex: 1 1 0; min-width: 0; padding-left: 12px; } }
+
+/* iPhone instalado: ocupa a tela inteira (100dvh deixava uma faixa vazia embaixo) e a tela inicial cabe em telas baixas */
+html, body, #root { height: 100%; margin: 0; }
+.aa-root { position: fixed; top: 0; right: 0; bottom: 0; left: 0; height: auto; }
+.aa-main { min-height: 0; }
+.aa-scroll { min-height: 0; overscroll-behavior: contain; }
+@media (max-width: 999px) and (max-height: 760px) { .aa-hero h1 { margin-top: 16px; font-size: 30px; } .aa-hero p { margin-bottom: 14px; } .aa-chips .aa-opt { padding: 12px 16px; } }

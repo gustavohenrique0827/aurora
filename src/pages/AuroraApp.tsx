@@ -156,7 +156,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
     if (msgs.length === 0 && user) setMsgs([{ id: "saudacao", role: "aurora", text: saudacaoDaAurora(user.name), opcoes: ATALHOS_AURORA }]);
   }, [msgs.length, user]);
 
-  useEffect(() => { fimRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, carregando]);
+  useEffect(() => { if (msgs.length === 1 && msgs[0].id === "saudacao") return; fimRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, carregando]);
 
   // Guarda a conversa neste aparelho (só as que têm pergunta do usuário).
   useEffect(() => {
