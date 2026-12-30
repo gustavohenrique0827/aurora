@@ -398,7 +398,7 @@ html, body, #root { height: 100%; margin: 0; }
 .aa-bar-orb, .aa-sb-brand .aa-avatar { border-radius: 999px !important; overflow: hidden !important; background: linear-gradient(145deg, #3a2a66, #1f1838) !important; box-shadow: 0 0 0 1.5px rgba(255,255,255,.1) !important; }
 .aa-orb { background: radial-gradient(closest-side, color-mix(in srgb, var(--aa-accent) 38%, transparent), transparent 72%) !important; animation: none !important; box-shadow: none !important; padding: 18px 40px 0 !important; border-radius: 0 !important; }
 .aa-orb .aa-avatar { animation: none !important; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.aa-profile .aa-avatar { width: 210px !important; height: 248px !important; }
+.aa-profile .aa-avatar { width: 210px !important; height: 210px !important; }
 .aa-call-orb .aa-avatar { filter: drop-shadow(0 12px 40px color-mix(in srgb, var(--aa-accent) 60%, transparent)); }
 .aa-login .aa-avatar { margin: 0 auto 6px; }
 .aa-sub { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--aa-accent-2); }
@@ -455,3 +455,12 @@ html, body, #root { height: 100%; margin: 0; }
 .aa-link:hover { color: #fff; }
 .aa-login-spy { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 2px; font-size: 12.5px; color: #9a92b8; }
 .aa-login-spy img { width: 20px; height: 20px; border-radius: 6px; }
+
+/* ═══ v7: Aurora em bloquinhos (2D) ═══ */
+.ap { display: block; overflow: visible; }
+.ap-olhos { animation: ap-pisca 4.6s infinite; transform-box: fill-box; transform-origin: center; }
+.ap-corpo { animation: ap-flutua 3.4s ease-in-out infinite; }
+@keyframes ap-pisca { 0%, 93%, 100% { transform: scaleY(1) } 96% { transform: scaleY(.1) } }
+@keyframes ap-flutua { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-2px) } }
+@media (prefers-reduced-motion: reduce) { .ap-olhos, .ap-corpo { animation: none; } }
+.aa-bar-orb, .aa-sb-brand .aa-avatar { background: linear-gradient(145deg, #3a2a66, #1f1838) !important; }
