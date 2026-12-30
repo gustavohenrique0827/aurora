@@ -4,7 +4,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://spycrm.com.br/api/:path*"
+      "destination": "https://www.spycrm.com.br/api/:path*"
     },
     {
       "source": "/((?!api/|assets/|sw\\.js|manifest\\.webmanifest|offline\\.html|icon-|apple-touch-icon).*)",

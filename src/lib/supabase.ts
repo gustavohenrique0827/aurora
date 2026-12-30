@@ -6,7 +6,7 @@ const anon = (import.meta.env.VITE_SUPABASE_ANON_KEY || "").trim();
 /** Mesmo projeto Supabase do SPY: o login é o mesmo e a RLS do banco decide o que cada pessoa vê. */
 export const supabase = url && anon ? createClient(url, anon) : null;
 
-export const SPY_URL = (import.meta.env.VITE_SPY_URL || "https://spycrm.com.br").replace(/\/+$/, "");
+export const SPY_URL = (import.meta.env.VITE_SPY_URL || "https://www.spycrm.com.br").replace(/\/+$/, "");
 
 /**
  * fetch para a API do SPY com o token de login da sessão atual.
