@@ -10,8 +10,7 @@ import Ideias from "./Ideias";
 import SpyEmbed from "./SpyEmbed";
 import { ATALHOS_AURORA, primeiroNome, saudacaoDaAurora, trechosDaResposta } from "../lib/auroraChat";
 import { useAuroraVoice } from "../hooks/useAuroraVoice";
-import { AuroraCore2D } from "../components/AuroraCore2D";
-import type { AuroraCoreMode } from "../components/auroraCoreStates";
+import { AuroraMascote, type MascoteModo } from "../components/AuroraMascote";
 import "../aurora-app.css";
 
 interface Msg { id: string; role: "aurora" | "user"; text: string; opcoes?: string[]; novo?: boolean; curtiu?: boolean }
@@ -81,10 +80,17 @@ function Digitando({ texto, aoCrescer, aoTerminar }: { texto: string; aoCrescer:
   return <Corpo texto={parcial} />;
 }
 
-function Avatar({ modo, tamanho }: { modo: AuroraCoreMode; tamanho: number }) {
+/** A Aurora (personagem). Tocar nela faz ela acenar e ficar feliz. */
+function Avatar({ modo, tamanho }: { modo: MascoteModo; tamanho: number }) {
+  const [feliz, setFeliz] = useState(false);
+  const toque = () => {
+    if (tamanho < 90) return;
+    setFeliz(true); try { navigator.vibrate?.(12); } catch { /* sem vibração */ }
+    setTimeout(() => setFeliz(false), 1600);
+  };
   return (
-    <div className="aa-avatar" style={{ width: tamanho, height: tamanho }}>
-      <AuroraCore2D mode={modo} size={tamanho} />
+    <div className="aa-avatar" style={{ width: tamanho, height: tamanho >= 90 ? tamanho * 1.16 : tamanho }} onClick={toque}>
+      <AuroraMascote modo={feliz ? "happy" : modo} size={tamanho} />
     </div>
   );
 }
@@ -232,7 +238,8 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
   useEffect(() => { if (carregando) tentativasRef.current = 0; }, [carregando]);
   const ultimaAurora = [...msgs].reverse().find((m) => m.role === "aurora" && m.id !== "saudacao" && m.id !== "sugestoes")?.text ?? "";
 
-  const modo: AuroraCoreMode = ouvindo ? "listening" : erro ? "error" : carregando ? "thinking" : falando ? "speaking" : "idle";
+  const escrevendo = msgs.some((m) => m.novo);
+  const modo: MascoteModo = ouvindo ? "listening" : erro ? "error" : carregando ? "thinking" : falando ? "speaking" : escrevendo ? "writing" : vista !== "chat" ? "viewing" : texto.trim() ? "typing" : "idle";
 
   const nova = () => { setAtualId(novoId()); setMsgs([]); setErro(null); setGaveta(null); };
   const abrir = (c: Conversa) => { setAtualId(c.id); setMsgs(c.msgs); setErro(null); setGaveta(null); };
@@ -312,7 +319,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
       <nav className="aa-sb" aria-label="Navegação">
         <div className="aa-sb-brand">
           <Avatar modo={modo} tamanho={40} />
-          <div><strong>Aurora</strong><small><i /> Conectada ao SPY</small></div>
+          <div><strong>Aurora</strong><small><i /> Inteligência Comercial</small></div>
         </div>
         <div className="aa-sb-grupo">Aurora</div>
         <button className={`aa-sb-item${vista === "chat" ? " on" : ""}`} onClick={() => setVista("chat")}><MessageCircle size={20} /> Conversa</button>
@@ -371,7 +378,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
           <div className="aa-thread" role="log" aria-live="polite" aria-relevant="additions">
             {vazio && (
               <div className="aa-hero">
-                <div className="aa-orb"><Avatar modo={modo} tamanho={132} /></div>
+                <div className="aa-orb"><Avatar modo={modo} tamanho={170} /></div>
                 <h1>Olá{primeiroNome(user?.name) ? `, ${primeiroNome(user?.name)}` : ""}</h1>
                 <p>Sou a Aurora. Como posso ajudar?</p>
                 <div className="aa-chips">

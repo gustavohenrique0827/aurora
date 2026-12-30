@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { supabase, SPY_URL } from "../lib/supabase";
-import { AuroraCore2D } from "../components/AuroraCore2D";
+import { AuroraMascote } from "../components/AuroraMascote";
 import "../aurora-app.css";
 
 const CHAVE_EMAIL = "aurora_app_email";
@@ -15,7 +15,7 @@ export default function Login() {
   const [info, setInfo] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  useEffect(() => { document.title = "Aurora · Entrar"; }, []);
+  useEffect(() => { document.title = "Aurora Inteligência Comercial · Entrar"; }, []);
 
   const entrar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,8 +44,8 @@ export default function Login() {
   return (
     <div className="aa-login">
       <form onSubmit={entrar}>
-        <div className="aa-avatar" style={{ width: 110, height: 110 }}><AuroraCore2D mode="idle" size={110} /></div>
-        <h1>Aurora</h1>
+        <div className="aa-avatar" style={{ width: 130, height: 150 }}><AuroraMascote modo="idle" size={130} /></div>
+        <h1>Aurora <span className="aa-sub">Inteligência Comercial</span></h1>
         <p>Entre com o mesmo e-mail e a mesma senha que você usa no SPY.</p>
         <input type="email" autoComplete="username" inputMode="email" placeholder="E-mail do SPY" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <div className="aa-pass">
