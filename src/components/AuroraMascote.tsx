@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePrefs } from "../lib/preferencias";
 import type { AuroraCoreMode } from "./auroraCoreStates";
-import { criarRig, ESCALA, PIVO_CABECA, type Pose } from "./mascoteRig";
+import { criarRig, ESCALA, PAD, PIVO_CABECA, type Pose } from "./mascoteRig";
 
 /** Estados da personagem: os da Aurora + os que mostram o que ela está fazendo por você. */
 export type MascoteModo = AuroraCoreMode | "typing" | "writing" | "viewing" | "happy";
@@ -54,7 +54,7 @@ export function AuroraMascote({ modo, size }: { modo: MascoteModo; size: number;
     if (size < 90) return;
     const c = cv.current; if (!c) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    c.width = Math.round(size * 0.764 * dpr); c.height = Math.round(size * dpr);
+    c.width = Math.round(size * 0.764 * (ESCALA.WP / ESCALA.W) * dpr); c.height = Math.round(size * dpr);
     const r = criarRig(c, IMG, () => {});
     if (!r) { setSemGl(true); return; }
     let raf = 0, t0 = performance.now(), vivo = true;
@@ -114,7 +114,7 @@ export function AuroraMascote({ modo, size }: { modo: MascoteModo; size: number;
       <div className="am-halo" />
       <div className="am-corpo">
         <div ref={rig} className="am-rig">
-        {semGl ? <img className="am-img" src={IMG} alt="" draggable={false} /> : <canvas ref={cv} className="am-img" />}
+        {semGl ? <img className="am-img" src={IMG} alt="" draggable={false} /> : <canvas ref={cv} className="am-img am-cv" style={{ width: `${(ESCALA.WP / ESCALA.W) * 100}%`, left: `${-(PAD / ESCALA.W) * 100}%` }} />}
         <div ref={cab} className="am-cab" style={{ transformOrigin: `${PIVO_CABECA.x * 100}% ${PIVO_CABECA.y * 100}%` }}>
         <i className="am-bochecha esq" /><i className="am-bochecha dir" />
         {/* piscada / olhos felizes por cima da arte */}
