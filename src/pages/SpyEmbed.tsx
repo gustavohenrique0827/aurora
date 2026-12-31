@@ -16,11 +16,20 @@ export const TELAS_SPY: Array<{ rota: string; nome: string }> = [
  * em toda abertura, a sessão da Aurora vai no fragmento (#) do endereço (nunca vai para servidor nem para log), e o
  * SPY a reconhece sozinho. Assim entrar na Aurora sempre entra no SPY.
  */
+/**
+ * O SPY recebe só o token de acesso (1 h). O token de renovação NÃO é compartilhado: se os dois lados o usassem, o
+ * primeiro a renovar invalidaria o do outro e derrubaria a sessão da Aurora (erro 400 em /token e 401 nas consultas).
+ */
 const hashDaSessao = async () => {
   if (!supabase) return "";
-  const { data } = await supabase.auth.getSession();
+  let { data } = await supabase.auth.getSession();
+  // token perto de vencer: a Aurora renova o dela antes de entregar, para o SPY receber um token com vida cheia
+  if (data.session && (data.session.expires_at ?? 0) - Date.now() / 1000 < 30 * 60) {
+    const r = await supabase.auth.refreshSession();
+    if (r.data.session) data = { session: r.data.session } as typeof data;
+  }
   const s = data.session;
-  return s ? `#access_token=${encodeURIComponent(s.access_token)}&refresh_token=${encodeURIComponent(s.refresh_token)}&expires_in=${Math.max(60, (s.expires_at ?? 0) - Math.floor(Date.now() / 1000))}&token_type=bearer` : "";
+  return s ? `#access_token=${encodeURIComponent(s.access_token)}&refresh_token=so-aurora&expires_in=${Math.max(60, (s.expires_at ?? 0) - Math.floor(Date.now() / 1000))}&token_type=bearer` : "";
 };
 
 /** No celular o SPY abre em tela cheia (já logado pela Aurora); a moldura só no computador/tablet. */
@@ -52,6 +61,13 @@ function SpyMoldura({ rota, trocar }: { rota: string; trocar: (r: string) => voi
   const [carregou, setCarregou] = useState(false);
   const [demora, setDemora] = useState(false);
 
+  const [tic, setTic] = useState(0);
+  useEffect(() => {
+    // antes de vencer o token entregue ao SPY, a Aurora entrega um novo
+    const t = window.setTimeout(() => setTic((n) => n + 1), 50 * 60 * 1000);
+    return () => window.clearTimeout(t);
+  }, [tic]);
+
   useEffect(() => {
     setCarregou(false); setDemora(false);
     const t = window.setTimeout(() => setDemora(true), 12000);
@@ -61,16 +77,11 @@ function SpyMoldura({ rota, trocar }: { rota: string; trocar: (r: string) => voi
   useEffect(() => {
     let vivo = true;
     (async () => {
-      let hash = "";
-      if (supabase) {
-        const { data } = await supabase.auth.getSession();
-        const s = data.session;
-        if (s) hash = `#access_token=${encodeURIComponent(s.access_token)}&refresh_token=${encodeURIComponent(s.refresh_token)}&expires_in=${Math.max(60, (s.expires_at ?? 0) - Math.floor(Date.now() / 1000))}&token_type=bearer`;
-      }
+      const hash = await hashDaSessao();
       if (vivo) setUrl(`${SPY_URL}${rota}${rota.includes("?") ? "&" : "?"}embed=aurora${hash}`);
     })();
     return () => { vivo = false; };
-  }, [rota]);
+  }, [rota, tic]);
 
   return (
     <div className="aa-embed">
