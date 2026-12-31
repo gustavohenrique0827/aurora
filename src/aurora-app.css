@@ -631,3 +631,10 @@ html[data-cor="laranja"] { --aa-accent: #f97316; --aa-accent-2: #fdba74; --hue: 
 .aa-view { padding: 12px 14px 14px; }
 .aa-view-in { gap: 10px; }
 .aa-bloco h3 { margin: 0 0 4px; }
+
+/* v13 — esqueleto: a imagem é deformada por código; cabeça e rosto andam juntos */
+.am-rig { position: absolute; inset: 0; transform-origin: 50% 98%; }
+.am-cab { position: absolute; inset: 0; pointer-events: none; }
+canvas.am-img { width: 100%; height: 100%; }
+/* o esqueleto já move cabeça e braços: o corpo só flutua de leve */
+.am-idle.am-g-acena .am-corpo, .am-idle.am-g-danca .am-corpo, .am-idle.am-g-espia .am-corpo, .am-idle.am-g-gira .am-corpo { animation: am-vida 3.4s ease-in-out infinite; }

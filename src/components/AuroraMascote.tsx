@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePrefs } from "../lib/preferencias";
 import type { AuroraCoreMode } from "./auroraCoreStates";
+import { criarRig, ESCALA, PIVO_CABECA, type Pose } from "./mascoteRig";
 
 /** Estados da personagem: os da Aurora + os que mostram o que ela está fazendo por você. */
 export type MascoteModo = AuroraCoreMode | "typing" | "writing" | "viewing" | "happy";
@@ -41,6 +42,54 @@ export function AuroraMascote({ modo, size }: { modo: MascoteModo; size: number;
     return () => window.removeEventListener("pointermove", mover);
   }, [size]);
 
+  // Esqueleto: a cabeça, os braços e a respiração são movidos por código sobre a própria imagem.
+  const cv = useRef<HTMLCanvasElement>(null);
+  const rig = useRef<HTMLDivElement>(null);
+  const cab = useRef<HTMLDivElement>(null);
+  const [semGl, setSemGl] = useState(false);
+  const est = useRef({ modo, gesto: "acena" });
+  est.current.modo = modo; est.current.gesto = gesto;
+  useEffect(() => {
+    if (size < 90) return;
+    const c = cv.current; if (!c) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(size * 0.764 * dpr); c.height = Math.round(size * dpr);
+    const r = criarRig(c, IMG, () => {});
+    if (!r) { setSemGl(true); return; }
+    let raf = 0, t0 = performance.now(), vivo = true;
+    const k = size / ESCALA.H; // pixels da tela por pixel da arte
+    const laco = (agora: number) => {
+      if (!vivo) return;
+      raf = requestAnimationFrame(laco);
+      if (document.hidden) return;
+      const t = (agora - t0) / 1000;
+      const { modo: m, gesto: g } = est.current;
+      const olhar = parseFloat(ref.current?.style.getPropertyValue("--olhar") || "0") || 0;
+      const resp = Math.sin(t * 1.9);
+      const p: Pose = { head: 1.4 * Math.sin(t * 0.8) + olhar * 7, hx: 0, hy: -3 * resp, armR: 3.5 * Math.sin(t * 1.5), armL: 2.5 * Math.sin(t * 1.2 + 1), breath: 1 + 0.009 * resp, sway: 0.5 * Math.sin(t * 0.7) };
+      if (m === "idle") {
+        if (g === "acena") { p.armR = 15 * Math.sin(t * 6.4); p.head += 3 * Math.sin(t * 3.2); p.hx = 4 * Math.sin(t * 3.2); }
+        else if (g === "danca") { p.armR = 12 * Math.sin(t * 4.4); p.armL = -10 * Math.sin(t * 4.4); p.head += 5 * Math.sin(t * 2.2); p.sway = 2.2 * Math.sin(t * 2.2); p.hy -= 3 * Math.abs(Math.sin(t * 4.4)); }
+        else if (g === "espia") { p.head = 9 * Math.sin(t * 0.9) + olhar * 7; p.hx = 7 * Math.sin(t * 0.9); p.armR = 6 * Math.sin(t * 2); }
+        else if (g === "pula") { p.armR = 18 * Math.sin(t * 7); p.armL = -14 * Math.sin(t * 7); p.hy -= 5 * Math.abs(Math.sin(t * 3.5)); }
+        else if (g === "gira") { p.head = 6 * Math.sin(t * 1.8); p.armR = 10 * Math.sin(t * 3.6); p.armL = 8 * Math.sin(t * 3.6 + 2); p.sway = 3 * Math.sin(t * 1.8); }
+        else if (g === "flutua") { p.armR = 7 * Math.sin(t * 2.2); p.armL = 6 * Math.sin(t * 2.2 + 1.5); p.head += 3 * Math.sin(t * 1.1); }
+      } else if (m === "listening") { p.head = 10 + 2 * Math.sin(t * 2); p.hx = -8; p.armR = 4 * Math.sin(t * 2.4); }
+      else if (m === "thinking") { p.head = -8 + 2 * Math.sin(t * 1.4); p.hy -= 6; p.armR = -6 + 3 * Math.sin(t * 2); }
+      else if (m === "analyzing" || m === "typing") { p.head = 3 * Math.sin(t * 5.5); p.hy += 4; p.armR = 6 * Math.sin(t * 8); p.armL = 6 * Math.sin(t * 8 + 2); }
+      else if (m === "executing" || m === "writing") { p.head = 2 * Math.sin(t * 6); p.hy += 6; p.armR = 12 * Math.sin(t * 11); p.armL = 12 * Math.sin(t * 11 + 1.6); }
+      else if (m === "speaking") { p.head = 3 * Math.sin(t * 5.2); p.hy -= 3 * Math.abs(Math.sin(t * 5.2)); p.armR = 9 * Math.sin(t * 3.1); p.armL = 4 * Math.sin(t * 3.1 + 1); }
+      else if (m === "viewing") { p.head = -5 + 3 * Math.sin(t * 0.8); p.hx = 9; p.armR = 14 * Math.sin(t * 1.6) - 6; }
+      else if (m === "happy" || m === "success") { p.armR = 20 * Math.sin(t * 9); p.armL = -16 * Math.sin(t * 9); p.head = 6 * Math.sin(t * 4.5); p.hy -= 8 * Math.abs(Math.sin(t * 4.5)); }
+      else if (m === "error" || m === "warning") { p.head = -9 + 1.5 * Math.sin(t * 6); p.hy += 8; p.armR = -8; p.armL = 5; }
+      r.desenhar(p);
+      if (rig.current) rig.current.style.transform = `rotate(${p.sway}deg) scaleY(${p.breath})`;
+      if (cab.current) cab.current.style.transform = `rotate(${p.head}deg) translate(${p.hx * k}px, ${p.hy * k}px)`;
+    };
+    raf = requestAnimationFrame(laco);
+    return () => { vivo = false; cancelAnimationFrame(raf); r.destruir(); };
+  }, [size]);
+
   if (size < 90) {
     return (
       <div className={`am-mini am-${modo}`} style={{ width: size, height: size }} role="img" aria-label="Aurora">
@@ -61,13 +110,17 @@ export function AuroraMascote({ modo, size }: { modo: MascoteModo; size: number;
     <div ref={ref} className={`am am-${modo} am-g-${gesto}`} style={{ width: size * 0.764, height: size }} role="img" aria-label="Aurora">
       <div className="am-halo" />
       <div className="am-corpo">
-        <img className="am-img" src={IMG} alt="" draggable={false} />
+        <div ref={rig} className="am-rig">
+        {semGl ? <img className="am-img" src={IMG} alt="" draggable={false} /> : <canvas ref={cv} className="am-img" />}
+        <div ref={cab} className="am-cab" style={{ transformOrigin: `${PIVO_CABECA.x * 100}% ${PIVO_CABECA.y * 100}%` }}>
         <i className="am-bochecha esq" /><i className="am-bochecha dir" />
-        <span className="am-peito" style={{ fontSize: Math.min(0.049, 0.141 / (Math.max(1, prefs.nome.length) * 0.56)) * size }}>{prefs.nome}</span>
         {/* piscada / olhos felizes por cima da arte */}
         <i className={`am-pal esq${feliz ? " feliz" : ""}`} /><i className={`am-pal dir${feliz ? " feliz" : ""}`} />
         {/* boca */}
         <i className={`am-boca${fala ? " fala" : feliz ? " riso" : ouve ? " o" : ""}`}><b /></i>
+        </div>
+        <span className="am-peito" style={{ fontSize: Math.min(0.049, 0.141 / (Math.max(1, prefs.nome.length) * 0.56)) * size }}>{prefs.nome}</span>
+        </div>
         {pensa && <span className="am-pensa"><u /><u /><u /></span>}
         {ouve && <span className="am-ondas"><svg viewBox="0 0 40 60" width="40" height="60" fill="none" stroke="#c4b5fd" strokeWidth="3" strokeLinecap="round"><path d="M26 14 Q12 30 26 46" /><path d="M14 4 Q-6 30 14 56" /></svg></span>}
         {analisa && <span className="am-analisa" aria-hidden><i /><i /><i /><i /><b /></span>}
