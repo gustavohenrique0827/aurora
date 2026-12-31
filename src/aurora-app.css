@@ -638,3 +638,8 @@ html[data-cor="laranja"] { --aa-accent: #f97316; --aa-accent-2: #fdba74; --hue: 
 canvas.am-img { width: 100%; height: 100%; }
 /* o esqueleto já move cabeça e braços: o corpo só flutua de leve */
 .am-idle.am-g-acena .am-corpo, .am-idle.am-g-danca .am-corpo, .am-idle.am-g-espia .am-corpo, .am-idle.am-g-gira .am-corpo { animation: am-vida 3.4s ease-in-out infinite; }
+
+.aa-spy-cel-t { margin: 0; color: #bdbdc5; font-size: 14.5px; line-height: 1.45; }
+.aa-spy-cel { display: flex; flex-direction: column; gap: 8px; }
+.aa-spy-cel button { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-radius: 16px; font-size: 16.5px; font-weight: 600; color: #f0eefa; background: rgba(255,255,255,.06); border: 1px solid var(--aa-line); }
+.aa-spy-cel button.on { background: color-mix(in srgb, var(--aa-accent) 30%, transparent); }

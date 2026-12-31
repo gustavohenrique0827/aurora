@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, ArrowUpRight } from "lucide-react";
 import { SPY_URL, supabase } from "../lib/supabase";
 
 export const TELAS_SPY: Array<{ rota: string; nome: string }> = [
@@ -16,7 +16,38 @@ export const TELAS_SPY: Array<{ rota: string; nome: string }> = [
  * em toda abertura, a sessão da Aurora vai no fragmento (#) do endereço (nunca vai para servidor nem para log), e o
  * SPY a reconhece sozinho. Assim entrar na Aurora sempre entra no SPY.
  */
+const hashDaSessao = async () => {
+  if (!supabase) return "";
+  const { data } = await supabase.auth.getSession();
+  const s = data.session;
+  return s ? `#access_token=${encodeURIComponent(s.access_token)}&refresh_token=${encodeURIComponent(s.refresh_token)}&expires_in=${Math.max(60, (s.expires_at ?? 0) - Math.floor(Date.now() / 1000))}&token_type=bearer` : "";
+};
+
+/** No celular o SPY abre em tela cheia (já logado pela Aurora); a moldura só no computador/tablet. */
+function SpyCelular({ rota }: { rota: string }) {
+  const [indo, setIndo] = useState<string | null>(null);
+  const abrir = async (r: string) => { setIndo(r); window.location.assign(`${SPY_URL}${r}${await hashDaSessao()}`); };
+  return (
+    <div className="aa-view"><div className="aa-view-in">
+      <p className="aa-spy-cel-t">O SPY abre em tela cheia no celular, já com o seu login da Aurora. Para voltar, use o voltar do navegador.</p>
+      <div className="aa-spy-cel">
+        {TELAS_SPY.map((t) => (
+          <button key={t.rota} className={t.rota === rota ? "on" : ""} disabled={indo !== null} onClick={() => abrir(t.rota)}>
+            <span>{indo === t.rota ? "Abrindo…" : t.nome}</span><ArrowUpRight size={18} />
+          </button>
+        ))}
+      </div>
+    </div></div>
+  );
+}
+
 export default function SpyEmbed({ rota, trocar }: { rota: string; trocar: (r: string) => void }) {
+  const celular = typeof window !== "undefined" && window.matchMedia("(max-width: 820px)").matches;
+  if (celular) return <SpyCelular rota={rota} />;
+  return <SpyMoldura rota={rota} trocar={trocar} />;
+}
+
+function SpyMoldura({ rota, trocar }: { rota: string; trocar: (r: string) => void }) {
   const [url, setUrl] = useState<string | null>(null);
   const [carregou, setCarregou] = useState(false);
   const [demora, setDemora] = useState(false);
