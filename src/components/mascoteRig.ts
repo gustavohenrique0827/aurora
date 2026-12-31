@@ -88,7 +88,7 @@ export function criarRig(canvas: HTMLCanvasElement, src: string, pronto: () => v
     if (!pronta || !gl) return;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform1f(uH, p.head * rad); gl.uniform1f(uR, p.armR * rad); gl.uniform1f(uL, p.armL * rad);
+    gl.uniform1f(uH, p.head * rad); gl.uniform1f(uR, Math.max(-24, Math.min(12, p.armR)) * rad); gl.uniform1f(uL, Math.max(-5, Math.min(5, p.armL)) * rad);
     gl.uniform2f(uHd, p.hx, p.hy); gl.uniform1f(uLean, p.lean);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
