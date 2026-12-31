@@ -750,3 +750,8 @@ canvas.am-cv { position: absolute; top: 0; max-width: none; height: 100%; }
 .aa-mtop-mini .aa-ad-note { height: 42%; left: 10%; right: 10%; }
 .aa-ad-scan, .aa-ad-holo { right: 3%; top: 56%; width: 31%; height: 25%; }
 .aa-ad-dots { right: 8%; top: 8%; }
+
+/* Aurora reta: sem o anel atrás e sem o corpo girando */
+.am-halo { display: none !important; }
+.am-corpo { transform: none !important; }
+.am-idle .am-corpo { animation: am-vida 5s ease-in-out infinite !important; }

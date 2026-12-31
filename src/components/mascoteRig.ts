@@ -8,7 +8,7 @@ const W = 810, H = 1060; // sistema de coordenadas da arte recortada
 export const PAD = 90;      // folga lateral: o braço pode passar da borda da arte sem cortar
 const WP = W + PAD * 2;
 // contorno do braço levantado (na arte): vira uma máscara para o braço ser uma camada própria
-const BRACO: Array<[number, number]> = [[548, 462], [592, 428], [634, 366], [668, 330], [710, 316], [758, 326], [796, 364], [802, 422], [780, 482], [752, 518], [722, 544], [684, 572], [640, 600], [600, 640], [580, 610], [572, 540]];
+const BRACO: Array<[number, number]> = [[560, 500], [572, 428], [610, 402], [634, 366], [668, 330], [710, 316], [758, 326], [796, 364], [802, 422], [780, 482], [752, 518], [722, 544], [684, 572], [640, 598], [606, 604], [584, 560]];
 const VS = `attribute vec2 a; varying vec2 v; void main(){ v = vec2(a.x*.5+.5, .5-a.y*.5); gl_Position = vec4(a,0.,1.); }`;
 const FS = `precision highp float; uniform sampler2D T; uniform sampler2D M; varying vec2 v;
 uniform float uH, uR, uL, uLean; uniform vec2 uHd;
@@ -32,7 +32,7 @@ void main(){
   qb = sl + rot(qb - sl, -uL * wl);
   // base: o corpo sem o braço levantado (só a junção do ombro fica)
   vec4 base = amostra(qb);
-  base *= 1. - mascara(qb) * smoothstep(55., 115., length(qb - SR));
+  base *= 1. - smoothstep(.02, .35, mascara(qb)) * smoothstep(8., 46., length(qb - SR));
   // braço levantado: camada própria que gira no ombro
   vec2 qa = SR + rot(q - SR, -uR);
   vec4 br = amostra(qa) * mascara(qa);
@@ -88,7 +88,7 @@ export function criarRig(canvas: HTMLCanvasElement, src: string, pronto: () => v
     if (!pronta || !gl) return;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform1f(uH, p.head * rad); gl.uniform1f(uR, Math.max(-24, Math.min(12, p.armR)) * rad); gl.uniform1f(uL, Math.max(-5, Math.min(5, p.armL)) * rad);
+    gl.uniform1f(uH, p.head * rad); gl.uniform1f(uR, Math.max(-24, Math.min(120, p.armR)) * rad); gl.uniform1f(uL, Math.max(-5, Math.min(5, p.armL)) * rad);
     gl.uniform2f(uHd, p.hx, p.hy); gl.uniform1f(uLean, p.lean);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
