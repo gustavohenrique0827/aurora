@@ -1,5 +1,6 @@
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
-import { SPY_URL } from "../lib/supabase";
+import { SPY_URL, supabase } from "../lib/supabase";
 
 export const TELAS_SPY: Array<{ rota: string; nome: string }> = [
   { rota: "/app/dashboard", nome: "Painel" },
@@ -10,9 +11,30 @@ export const TELAS_SPY: Array<{ rota: string; nome: string }> = [
   { rota: "/app/financeiro", nome: "Financeiro" },
 ];
 
-/** O próprio SPY dentro da Aurora (moldura). O SPY só aceita ser aberto aqui porque libera este endereço. */
+/**
+ * O próprio SPY dentro da Aurora (moldura). O SPY guarda o login no endereço dele, que não é o da Aurora; por isso,
+ * na primeira abertura, a sessão da Aurora vai no fragmento (#) do endereço (nunca vai para servidor nem para log), e o
+ * SPY a reconhece sozinho. Nas trocas de tela seguintes o SPY já está logado e não precisa receber de novo.
+ */
 export default function SpyEmbed({ rota, trocar }: { rota: string; trocar: (r: string) => void }) {
-  const url = `${SPY_URL}${rota}${rota.includes("?") ? "&" : "?"}embed=aurora`;
+  const [url, setUrl] = useState<string | null>(null);
+  const semeado = useRef(false);
+
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      let hash = "";
+      if (!semeado.current && supabase) {
+        const { data } = await supabase.auth.getSession();
+        const s = data.session;
+        if (s) hash = `#access_token=${encodeURIComponent(s.access_token)}&refresh_token=${encodeURIComponent(s.refresh_token)}&expires_in=${Math.max(60, (s.expires_at ?? 0) - Math.floor(Date.now() / 1000))}&token_type=bearer`;
+      }
+      semeado.current = true;
+      if (vivo) setUrl(`${SPY_URL}${rota}${rota.includes("?") ? "&" : "?"}embed=aurora${hash}`);
+    })();
+    return () => { vivo = false; };
+  }, [rota]);
+
   return (
     <div className="aa-embed">
       <div className="aa-embed-bar">
@@ -21,7 +43,7 @@ export default function SpyEmbed({ rota, trocar }: { rota: string; trocar: (r: s
         </div>
         <a className="aa-embed-fora" href={`${SPY_URL}${rota}`} target="_blank" rel="noreferrer" title="Abrir em uma nova aba"><ExternalLink size={17} /><span>Abrir fora</span></a>
       </div>
-      <iframe key={rota} title="SPY" src={url} allow="clipboard-write; microphone; fullscreen" />
+      {url ? <iframe key={rota} title="SPY" src={url} allow="clipboard-write; microphone; fullscreen" /> : <div className="aa-vazio"><p>Abrindo o SPY…</p></div>}
     </div>
   );
 }
