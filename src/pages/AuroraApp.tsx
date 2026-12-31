@@ -6,7 +6,7 @@ import {
 import { SPY_URL, spyFetch } from "../lib/supabase";
 import { createContext, useContext } from "react";
 import type { Perfil } from "../lib/dados";
-import { Palette, Pencil, Zap } from "lucide-react";
+import { Palette, Pencil, Zap, Sparkles as Brilho, Volume2, Laptop, TriangleAlert } from "lucide-react";
 import { usePrefs } from "../lib/preferencias";
 import Personalizar from "../components/Personalizar";
 import Checklist from "./Checklist";
@@ -99,14 +99,20 @@ function Digitando({ texto, aoCrescer, aoTerminar }: { texto: string; aoCrescer:
 /** A Aurora (personagem). Tocar nela faz ela acenar e ficar feliz. */
 /** Retrato redondo da Aurora (rosto e fones sobre fundo preto), como o perfil do Muse; o lápis abre a personalização. */
 function Retrato({ modo, d, editar }: { modo: MascoteModo; d: number; editar?: () => void }) {
-  const S = Math.round(d * 1.42); // altura da mascote inteira; só o rosto aparece no círculo
+  const S = Math.round(d * 1.42);
+  const est = modo === "listening" ? "ouve" : modo === "thinking" || modo === "analyzing" || modo === "typing" ? "pensa" : modo === "speaking" ? "fala" : modo === "executing" || modo === "writing" ? "trab" : modo === "error" || modo === "warning" ? "erro" : "";
+  const rotulo: Record<string, string> = { ouve: "Ouvindo", pensa: "Pensando", fala: "Falando", trab: "Trabalhando", erro: "Algo deu errado" }; // altura da mascote inteira; só o rosto aparece no círculo
   return (
-    <div className="aa-retrato" style={{ width: d, height: d }}>
+    <div className={`aa-retrato${est ? ` aa-st-${est}` : ""}`} style={{ width: d, height: d }}>
+      {est && <i className="aa-ring" aria-hidden />}
       <div className="aa-retrato-in" style={{ width: d, height: d }}>
         <div style={{ position: "absolute", left: d / 2 - 0.315 * S, top: d * 0.5 - 0.283 * S }}>
           <Avatar modo={modo} tamanho={S} />
         </div>
       </div>
+      {est && <span className="aa-badge" role="status" aria-label={rotulo[est]} title={rotulo[est]}>
+        {est === "ouve" ? <span className="aa-eq"><u /><u /><u /><u /></span> : est === "pensa" ? <Brilho size={d > 100 ? 18 : 14} /> : est === "fala" ? <Volume2 size={d > 100 ? 18 : 14} /> : est === "trab" ? <Laptop size={d > 100 ? 18 : 14} /> : <TriangleAlert size={d > 100 ? 18 : 14} />}
+      </span>}
       {editar && <button className="aa-retrato-lapis" onClick={editar} aria-label="Personalizar a Aurora"><Pencil size={d > 150 ? 22 : 16} /></button>}
     </div>
   );
