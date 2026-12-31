@@ -671,3 +671,15 @@ canvas.am-cv { position: absolute; top: 0; max-width: none; height: 100%; }
 @media (max-width: 380px) { .aa-mtop-pill { display: none; } }
 @media (min-width: 1000px) { .aa-mtop { display: none; } }
 .aa-retrato-in .am-corpo { animation: none !important; transform: none !important; }
+
+/* v16 — topo do chat no celular, mais próximo do Muse: liso, retrato grande, uma Aurora só */
+@media (max-width: 999px) {
+  .aa-mtop { background: #16121f; padding-bottom: 14px; border-bottom: 0; }
+  .aa-mtop-c { width: 52px; height: 52px; background: #2a2630; border-color: transparent; }
+  .aa-mtop-esq { gap: 10px; padding-top: 10px; }
+  .aa-mtop-dir { padding-top: 10px; }
+  .aa-mtop-nome { margin-top: -20px; height: 44px; padding: 0 26px; font-size: 20px; background: #2a2630; }
+  .aa-hero .aa-orb { display: none; }
+  .aa-hero { margin-top: 0; }
+}
+@media (max-width: 380px) { .aa-mtop-esq .aa-mtop-c:nth-child(2) { display: none; } }
