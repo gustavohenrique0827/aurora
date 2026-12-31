@@ -19,6 +19,14 @@ export const TELAS_SPY: Array<{ rota: string; nome: string }> = [
 export default function SpyEmbed({ rota, trocar }: { rota: string; trocar: (r: string) => void }) {
   const [url, setUrl] = useState<string | null>(null);
   const semeado = useRef(false);
+  const [carregou, setCarregou] = useState(false);
+  const [demora, setDemora] = useState(false);
+
+  useEffect(() => {
+    setCarregou(false); setDemora(false);
+    const t = window.setTimeout(() => setDemora(true), 12000);
+    return () => window.clearTimeout(t);
+  }, [rota]);
 
   useEffect(() => {
     let vivo = true;
@@ -43,7 +51,13 @@ export default function SpyEmbed({ rota, trocar }: { rota: string; trocar: (r: s
         </div>
         <a className="aa-embed-fora" href={`${SPY_URL}${rota}`} target="_blank" rel="noreferrer" title="Abrir em uma nova aba"><ExternalLink size={17} /><span>Abrir fora</span></a>
       </div>
-      {url ? <iframe key={rota} title="SPY" src={url} allow="clipboard-write; microphone; fullscreen" /> : <div className="aa-vazio"><p>Abrindo o SPY…</p></div>}
+      {url ? <iframe key={rota} title="SPY" src={url} allow="clipboard-write; microphone; fullscreen" onLoad={() => setCarregou(true)} /> : <div className="aa-vazio"><p>Abrindo o SPY…</p></div>}
+      {(!url || !carregou) && demora && (
+        <div className="aa-embed-aviso" role="status">
+          <p>O SPY está demorando para abrir aqui dentro.</p>
+          <a href={`${SPY_URL}${rota}`} target="_blank" rel="noreferrer">Abrir o SPY em outra aba</a>
+        </div>
+      )}
     </div>
   );
 }

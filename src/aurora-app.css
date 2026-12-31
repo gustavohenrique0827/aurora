@@ -381,7 +381,10 @@
 .aa-embed-fora { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--aa-accent-2); text-decoration: none; padding: 6px 10px; border-radius: 99px; }
 .aa-embed-fora:hover { background: rgba(255,255,255,.07); }
 @media (max-width: 560px) { .aa-embed-fora span { display: none; } }
-.aa-embed iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.aa-embed { position: relative; }
+.aa-embed iframe { flex: 1 1 0; width: 100%; min-height: 240px; border: 0; background: #fff; display: block; }
+.aa-embed-aviso { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 3; padding: 12px 14px; border-radius: 14px; background: #1c1530; border: 1px solid var(--aa-line); color: #e9e6f5; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+.aa-embed-aviso a { color: var(--aa-accent-2); font-weight: 600; }
 @media (max-width: 560px) { .aa-add:not(.col) input:not([type="datetime-local"]) { flex: 1 1 100%; } .aa-add:not(.col) input[type="datetime-local"] { flex: 1 1 0; min-width: 0; padding-left: 12px; } }
 
 /* iPhone instalado: ocupa a tela inteira (100dvh deixava uma faixa vazia embaixo) e a tela inicial cabe em telas baixas */
