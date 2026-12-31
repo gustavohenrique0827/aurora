@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ExternalLink, Lightbulb, Pencil, Plus } from "lucide-react";
 import { criarIdeia, editarIdeia, listarIdeias, moverIdeia, type Perfil } from "../lib/dados";
 
@@ -14,6 +14,9 @@ export default function Ideias({ perfil, avisar, abrirNoSpy }: Props) {
   const [eT, setET] = useState("");
   const [eD, setED] = useState("");
 
+  const [area, setArea] = useState("Todas");
+  const plataformas = useMemo(() => ["Todas", ...Array.from(new Set((lista ?? []).map((i) => i.platform || "Instagram")))], [lista]);
+  const visiveis = (lista ?? []).filter((i) => area === "Todas" || (i.platform || "Instagram") === area);
   const carregar = async () => { if (perfil.tenantId) setLista(await listarIdeias(perfil.tenantId)); else setLista([]); };
   useEffect(() => { void carregar(); }, [perfil.tenantId]);
 
@@ -50,8 +53,13 @@ export default function Ideias({ perfil, avisar, abrirNoSpy }: Props) {
         </form>
         {lista === null && <div className="aa-vazio"><p>Carregando…</p></div>}
         {lista?.length === 0 && <div className="aa-vazio"><Lightbulb size={34} /><p>Nenhuma ideia ainda. Anote a primeira acima.</p></div>}
+        {plataformas.length > 2 && (
+          <div className="aa-areas" role="tablist" aria-label="Área das ideias">
+            {plataformas.map((p) => <button key={p} role="tab" aria-selected={area === p} className={area === p ? "on" : ""} onClick={() => setArea(p)}>{p}<em>{p === "Todas" ? (lista ?? []).length : (lista ?? []).filter((i) => (i.platform || "Instagram") === p).length}</em></button>)}
+          </div>
+        )}
         <div className="aa-cards">
-          {(lista ?? []).map((i) => (
+          {visiveis.map((i) => (
             <article key={i.id} className="aa-card">
               {editando === i.id ? (
                 <>

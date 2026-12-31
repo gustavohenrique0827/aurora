@@ -620,3 +620,14 @@ html[data-cor="laranja"] { --aa-accent: #f97316; --aa-accent-2: #fdba74; --hue: 
 /* bochechas rosadas mantêm a cor mesmo quando a mascote muda de cor */
 .am-bochecha { position: absolute; width: 11%; height: 8%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,140,165,.55), transparent); filter: hue-rotate(calc(var(--hue, 0deg) * -1)); pointer-events: none; }
 .am-bochecha.esq { left: 28.5%; top: 32.3%; } .am-bochecha.dir { left: 62.4%; top: 23.4%; }
+
+/* v12 — menos rolagem: áreas em abas, tela mais compacta */
+.aa-areas { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; padding-bottom: 2px; }
+.aa-areas::-webkit-scrollbar { display: none; }
+.aa-areas button { flex: none; height: 34px; padding: 0 13px; border-radius: 99px; font-size: 14px; color: #bdbdc5; background: rgba(255,255,255,.06); display: inline-flex; align-items: center; gap: 7px; }
+.aa-areas button em { font-style: normal; font-size: 12px; opacity: .75; }
+.aa-areas button.on { background: var(--aa-accent); color: #fff; }
+.aa-solta { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.aa-view { padding: 12px 14px 14px; }
+.aa-view-in { gap: 10px; }
+.aa-bloco h3 { margin: 0 0 4px; }

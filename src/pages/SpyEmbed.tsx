@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { SPY_URL, supabase } from "../lib/supabase";
 
@@ -13,12 +13,11 @@ export const TELAS_SPY: Array<{ rota: string; nome: string }> = [
 
 /**
  * O próprio SPY dentro da Aurora (moldura). O SPY guarda o login no endereço dele, que não é o da Aurora; por isso,
- * na primeira abertura, a sessão da Aurora vai no fragmento (#) do endereço (nunca vai para servidor nem para log), e o
- * SPY a reconhece sozinho. Nas trocas de tela seguintes o SPY já está logado e não precisa receber de novo.
+ * em toda abertura, a sessão da Aurora vai no fragmento (#) do endereço (nunca vai para servidor nem para log), e o
+ * SPY a reconhece sozinho. Assim entrar na Aurora sempre entra no SPY.
  */
 export default function SpyEmbed({ rota, trocar }: { rota: string; trocar: (r: string) => void }) {
   const [url, setUrl] = useState<string | null>(null);
-  const semeado = useRef(false);
   const [carregou, setCarregou] = useState(false);
   const [demora, setDemora] = useState(false);
 
@@ -32,12 +31,11 @@ export default function SpyEmbed({ rota, trocar }: { rota: string; trocar: (r: s
     let vivo = true;
     (async () => {
       let hash = "";
-      if (!semeado.current && supabase) {
+      if (supabase) {
         const { data } = await supabase.auth.getSession();
         const s = data.session;
         if (s) hash = `#access_token=${encodeURIComponent(s.access_token)}&refresh_token=${encodeURIComponent(s.refresh_token)}&expires_in=${Math.max(60, (s.expires_at ?? 0) - Math.floor(Date.now() / 1000))}&token_type=bearer`;
       }
-      semeado.current = true;
       if (vivo) setUrl(`${SPY_URL}${rota}${rota.includes("?") ? "&" : "?"}embed=aurora${hash}`);
     })();
     return () => { vivo = false; };

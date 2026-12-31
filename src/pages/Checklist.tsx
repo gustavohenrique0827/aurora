@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, ExternalLink, Plus } from "lucide-react";
+import { Check, ExternalLink, Plus } from "lucide-react";
 import { criarTarefa, marcarTarefa, type Perfil } from "../lib/dados";
 
 const FUSO = "America/Sao_Paulo";
@@ -18,7 +18,7 @@ export default function Checklist({ perfil, tasks, recarregar, avisar, abrirNoSp
   const [titulo, setTitulo] = useState("");
   const [prazo, setPrazo] = useState("");
   const [salvando, setSalvando] = useState(false);
-  const [mostrarFeitas, setMostrarFeitas] = useState(false);
+  const [area, setArea] = useState<"tudo" | "atrasadas" | "hoje" | "proximas" | "sem" | "feitas">("tudo");
   useEffect(() => setLista(tasks), [tasks]);
 
   const grupos = useMemo(() => {
@@ -75,16 +75,23 @@ export default function Checklist({ perfil, tasks, recarregar, avisar, abrirNoSp
           <input type="datetime-local" value={prazo} onChange={(e) => setPrazo(e.target.value)} aria-label="Prazo (opcional)" />
           <button type="submit" disabled={!titulo.trim() || salvando} aria-label="Adicionar tarefa"><Plus size={22} /></button>
         </form>
-        {vazio && <div className="aa-vazio"><Check size={34} /><p>Tudo em dia. Nenhuma tarefa pendente.</p></div>}
-        <Bloco titulo="Atrasadas" itens={grupos.atrasadas} atrasada />
-        <Bloco titulo="Hoje" itens={grupos.hoje} />
-        <Bloco titulo="Próximas" itens={grupos.proximas} />
-        <Bloco titulo="Sem prazo" itens={grupos.sem} />
-        {grupos.feitas.length > 0 && (
-          <section className="aa-bloco">
-            <button className="aa-bloco-h" onClick={() => setMostrarFeitas((v) => !v)}>Concluídas recentes <em>{grupos.feitas.length}</em><ChevronDown size={18} style={{ transform: mostrarFeitas ? "none" : "rotate(-90deg)" }} /></button>
-            {mostrarFeitas && <ul>{grupos.feitas.map((t) => <Linha key={t.id} t={t} />)}</ul>}
-          </section>
+        {vazio && area === "tudo" && <div className="aa-vazio"><Check size={34} /><p>Tudo em dia. Nenhuma tarefa pendente.</p></div>}
+        <div className="aa-areas" role="tablist" aria-label="Área das tarefas">
+          {([["tudo", "Pendentes", grupos.atrasadas.length + grupos.hoje.length + grupos.proximas.length + grupos.sem.length], ["atrasadas", "Atrasadas", grupos.atrasadas.length], ["hoje", "Hoje", grupos.hoje.length], ["proximas", "Próximas", grupos.proximas.length], ["sem", "Sem prazo", grupos.sem.length], ["feitas", "Concluídas", grupos.feitas.length]] as const).map(([k, nome, n]) => (
+            <button key={k} role="tab" aria-selected={area === k} className={area === k ? "on" : ""} onClick={() => setArea(k)}>{nome}<em>{n}</em></button>
+          ))}
+        </div>
+        {area === "tudo" ? (
+          <>
+            <Bloco titulo="Atrasadas" itens={grupos.atrasadas} atrasada />
+            <Bloco titulo="Hoje" itens={grupos.hoje} />
+            <Bloco titulo="Próximas" itens={grupos.proximas} />
+            <Bloco titulo="Sem prazo" itens={grupos.sem} />
+          </>
+        ) : area === "feitas" ? (
+          grupos.feitas.length ? <ul className="aa-solta">{grupos.feitas.map((t) => <Linha key={t.id} t={t} />)}</ul> : <div className="aa-vazio"><p>Nenhuma tarefa concluída recente.</p></div>
+        ) : (
+          grupos[area].length ? <ul className="aa-solta">{grupos[area].map((t) => <Linha key={t.id} t={t} atrasada={area === "atrasadas"} />)}</ul> : <div className="aa-vazio"><p>Nada nesta área.</p></div>
         )}
         <button className="aa-spylink" onClick={() => abrirNoSpy("/app/tarefas")}><ExternalLink size={16} /> Ver o quadro completo no SPY</button>
       </div>
