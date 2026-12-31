@@ -475,3 +475,99 @@ html, body, #root { height: 100%; margin: 0; }
 .aa-hero { margin-top: 0; }
 .aa-bar-orb, .aa-sb-brand .aa-avatar { overflow: hidden !important; }
 @media (prefers-reduced-motion: reduce) { .ap-anel, .ap-joia { animation: none; } }
+
+/* ═══ v9: Aurora, a mascote (imagem oficial animada) ═══ */
+.aa-avatar { background: none !important; border-radius: 0 !important; overflow: visible !important; box-shadow: none !important; display: grid; place-items: center; }
+.aa-bar-orb, .aa-sb-brand .aa-avatar { border-radius: 999px !important; overflow: hidden !important; background: linear-gradient(145deg, #3a2a66, #1f1838) !important; }
+.aa-orb { background: radial-gradient(closest-side, color-mix(in srgb, var(--aa-accent) 30%, transparent), transparent 75%) !important; padding: 8px 40px 0 !important; border-radius: 0 !important; animation: none !important; box-shadow: none !important; }
+.aa-orb .aa-avatar { animation: none !important; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.am-mini { position: relative; overflow: hidden; border-radius: 999px; background: linear-gradient(145deg, #3a2a66, #1f1838); }
+.am-mini img { position: absolute; max-width: none; user-select: none; pointer-events: none; }
+.am { position: relative; --olhar: 0; }
+.am-corpo { position: absolute; inset: 0; transform-origin: 50% 96%; animation: am-vida 4.2s ease-in-out infinite; transform: rotate(calc(var(--olhar) * 2.2deg)); }
+.am-img { width: 100%; height: 100%; display: block; object-fit: contain; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 14px 22px rgba(0,0,0,.45)) drop-shadow(0 0 18px rgba(139,92,246,.35)); pointer-events: none; }
+.am-halo { position: absolute; left: -22%; right: -30%; top: 6%; height: 52%; border: 3px solid rgba(255,255,255,.85); border-radius: 50%; box-shadow: 0 0 14px rgba(196,181,253,.9), inset 0 0 12px rgba(196,181,253,.5); transform: rotate(-16deg); animation: am-halo 9s ease-in-out infinite; opacity: .8; pointer-events: none; }
+.am-pal { position: absolute; width: 11.1%; height: 9%; border-radius: 50%; background: #e7dad8; opacity: 0; transform: scaleY(0); transform-origin: 50% 0; filter: blur(1.6px); box-shadow: 0 0 0 2px #e7dad8; pointer-events: none; }
+.am-pal::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: 4%; height: 22%; border-bottom: 4px solid #1b0f1c; border-radius: 0 0 60% 60%; }
+.am-pal.esq { left: 30.3%; top: 23.6%; } .am-pal.dir { left: 57%; top: 17.2%; }
+.am-pal { animation: am-pisca 4.6s infinite; } .am-pal.dir { animation-delay: .02s; }
+.am-pal.feliz { opacity: 1; transform: scaleY(1); animation: none; }
+.am-pal.feliz::after { bottom: auto; top: 30%; border-bottom: 0; border-top: 5px solid #1b0f1c; border-radius: 60% 60% 0 0; height: 30%; }
+.am-boca { position: absolute; left: 46.6%; top: 29.5%; width: 7.7%; height: 3.6%; border-radius: 40% 40% 60% 60%; background: #4a1226; opacity: 0; transform-origin: 50% 20%; pointer-events: none; overflow: hidden; }
+.am-boca b { position: absolute; left: 18%; right: 18%; bottom: 0; height: 46%; border-radius: 50% 50% 0 0; background: #ff7d9d; }
+.am-boca.fala { opacity: 1; animation: am-fala .26s ease-in-out infinite alternate; }
+.am-boca.riso { opacity: 1; height: 4.8%; width: 9.2%; left: 45.9%; }
+.am-boca.o { opacity: 1; width: 4.6%; height: 3.8%; left: 48.2%; border-radius: 50%; } .am-boca.o b { display: none; }
+.am-pensa { position: absolute; right: 2%; top: 4%; display: flex; gap: 6px; align-items: flex-end; }
+.am-pensa u { width: 10px; height: 10px; border-radius: 50%; background: #c4b5fd; animation: am-bolinha 1.2s ease-in-out infinite; } .am-pensa u:nth-child(2) { width: 14px; height: 14px; animation-delay: .2s; } .am-pensa u:nth-child(3) { width: 19px; height: 19px; animation-delay: .4s; }
+.am-lapis { position: absolute; right: 6%; top: 40%; animation: am-escreve .4s ease-in-out infinite alternate; filter: drop-shadow(0 0 6px #8b5cf6); }
+.am-lupa { position: absolute; right: -2%; top: 26%; animation: am-lupa 2s ease-in-out infinite; }
+.am-gota { position: absolute; left: 22%; top: 20%; animation: am-gota 1.6s ease-in infinite; }
+.am-coracoes { position: absolute; left: 0; right: 0; top: 6%; pointer-events: none; }
+.am-coracoes em { position: absolute; font-style: normal; color: #f472b6; font-size: 26px; text-shadow: 0 0 10px #f472b6; opacity: 0; animation: am-sobe 1.6s ease-out infinite; } .am-coracoes em:nth-child(1) { left: 16%; } .am-coracoes em:nth-child(2) { left: 46%; animation-delay: .4s; } .am-coracoes em:nth-child(3) { left: 76%; animation-delay: .8s; }
+/* estados */
+.am-speaking .am-corpo { animation: am-fala-corpo .34s ease-in-out infinite alternate; }
+.am-listening .am-corpo { animation: am-ouve 2.6s ease-in-out infinite; }
+.am-listening .am-halo, .am-speaking .am-halo { animation: am-halo-pulso 1s ease-in-out infinite; opacity: 1; }
+.am-thinking .am-corpo, .am-analyzing .am-corpo, .am-executing .am-corpo { animation: am-pensa 3s ease-in-out infinite; }
+.am-thinking .am-halo, .am-analyzing .am-halo, .am-executing .am-halo { animation-duration: 3s; }
+.am-typing .am-corpo { animation: am-digita 2.4s ease-in-out infinite; }
+.am-writing .am-corpo { animation: am-escrevendo .22s ease-in-out infinite alternate; }
+.am-viewing .am-corpo { animation: am-olha 3.2s ease-in-out infinite; }
+.am-happy .am-corpo, .am-success .am-corpo { animation: am-pulo .55s cubic-bezier(.3,.7,.4,1) infinite; }
+.am-error .am-corpo, .am-warning .am-corpo { animation: am-triste 3s ease-in-out infinite; filter: saturate(.55) brightness(.9); }
+.am-error .am-halo, .am-warning .am-halo { border-color: rgba(255,120,140,.9); box-shadow: 0 0 14px rgba(255,100,130,.9); }
+@keyframes am-vida { 0%,100% { transform: translateY(0) rotate(calc(var(--olhar) * 2.2deg)) scale(1) } 50% { transform: translateY(-7px) rotate(calc(var(--olhar) * 2.2deg - .6deg)) scale(1.012) } }
+@keyframes am-halo { 0%,100% { transform: rotate(-16deg) scale(1) } 50% { transform: rotate(-12deg) scale(1.03) } }
+@keyframes am-halo-pulso { 0%,100% { transform: rotate(-16deg) scale(1); opacity: .7 } 50% { transform: rotate(-16deg) scale(1.07); opacity: 1 } }
+@keyframes am-pisca { 0%, 94%, 100% { opacity: 0; transform: scaleY(0) } 95.5%, 98% { opacity: 1; transform: scaleY(1) } }
+@keyframes am-fala { from { height: 2%; } to { height: 4.8%; } }
+@keyframes am-fala-corpo { from { transform: translateY(0) scale(1, 1) } to { transform: translateY(-9px) scale(.992, 1.012) } }
+@keyframes am-ouve { 0%,100% { transform: rotate(-4deg) translateY(0) } 50% { transform: rotate(3deg) translateY(-4px) } }
+@keyframes am-pensa { 0%,100% { transform: rotate(5deg) translateX(6px) } 50% { transform: rotate(7deg) translateX(10px) translateY(-4px) } }
+@keyframes am-digita { 0%,100% { transform: rotate(2deg) translateY(6px) scale(1.01) } 50% { transform: rotate(3deg) translateY(8px) } }
+@keyframes am-escrevendo { from { transform: rotate(1.4deg) translateY(6px) } to { transform: rotate(-.4deg) translateY(8px) } }
+@keyframes am-olha { 0%,100% { transform: perspective(700px) rotateY(-14deg) translateX(-6px) } 50% { transform: perspective(700px) rotateY(-18deg) translateX(-10px) translateY(-4px) } }
+@keyframes am-pulo { 0%,100% { transform: translateY(0) scale(1.03, .96) } 50% { transform: translateY(-34px) scale(.98, 1.04) rotate(3deg) } }
+@keyframes am-triste { 0%,100% { transform: rotate(-3deg) translateY(8px) } 50% { transform: rotate(-4deg) translateY(10px) } }
+@keyframes am-bolinha { 0%,100% { opacity: .25; transform: translateY(0) } 50% { opacity: 1; transform: translateY(-4px) } }
+@keyframes am-escreve { from { transform: translate(0,0) rotate(-6deg) } to { transform: translate(-8px,4px) rotate(8deg) } }
+@keyframes am-lupa { 0%,100% { transform: translate(0,0) } 50% { transform: translate(-8px,6px) } }
+@keyframes am-gota { 0% { opacity: 0; transform: translateY(0) } 20% { opacity: 1 } 100% { opacity: 0; transform: translateY(34px) } }
+@keyframes am-sobe { 0% { opacity: 0; transform: translateY(24px) scale(.6) } 30% { opacity: 1 } 100% { opacity: 0; transform: translateY(-46px) scale(1.15) } }
+@media (prefers-reduced-motion: reduce) { .am-corpo, .am-halo, .am-pal, .am-boca, .am-pensa u, .am-lapis, .am-lupa, .am-gota, .am-coracoes em { animation: none !important; } }
+
+/* ═══ v10: estados interativos (analisando, ouvindo, trabalhando, holograma) ═══ */
+.am-img { filter: drop-shadow(0 14px 22px rgba(0,0,0,.45)) drop-shadow(0 0 20px rgba(139,92,246,.5)); }
+.am-ondas { position: absolute; left: -10%; top: 31%; width: 40px; height: 60px; }
+.am-ondas path { animation: am-onda 1.1s ease-out infinite; transform-box: fill-box; } .am-ondas path:nth-child(2) { animation-delay: .35s; }
+.am-listening .am-img { animation: am-fone 1.2s ease-in-out infinite; }
+@keyframes am-onda { 0% { opacity: 0; transform: translateX(8px) } 40% { opacity: 1 } 100% { opacity: 0; transform: translateX(-10px) } }
+@keyframes am-fone { 0%,100% { filter: drop-shadow(0 14px 22px rgba(0,0,0,.45)) drop-shadow(0 0 14px rgba(139,92,246,.4)) } 50% { filter: drop-shadow(0 14px 22px rgba(0,0,0,.45)) drop-shadow(0 0 34px rgba(167,139,250,.95)) } }
+/* analisando: painel de leitura com feixe de varredura */
+.am-analisa { position: absolute; left: -22%; top: 38%; width: 34%; height: 24%; border: 1.6px solid #c4b5fd; border-radius: 10px; background: linear-gradient(180deg, rgba(167,139,250,.35), rgba(91,54,179,.15)); box-shadow: 0 0 16px rgba(167,139,250,.55); overflow: hidden; animation: am-flutua-painel 3s ease-in-out infinite; }
+.am-analisa i { display: block; height: 4px; margin: 9px 9px 0; border-radius: 2px; background: #e9e1ff; opacity: .75; } .am-analisa i:nth-child(2) { width: 60%; } .am-analisa i:nth-child(3) { width: 80%; } .am-analisa i:nth-child(4) { width: 45%; }
+.am-analisa b { position: absolute; left: 0; right: 0; height: 12px; background: linear-gradient(180deg, transparent, rgba(94,234,212,.85), transparent); animation: am-varre 1.3s linear infinite; }
+@keyframes am-varre { from { top: -14px } to { top: 100% } }
+@keyframes am-flutua-painel { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
+/* holograma saindo da mão */
+.am-holo { position: absolute; left: 64%; top: 14%; width: 56%; height: 36%; filter: drop-shadow(0 0 14px rgba(167,139,250,.8)); animation: am-holo-in .5s cubic-bezier(.2,.9,.3,1.2) both, am-flutua-painel 3.4s ease-in-out .5s infinite; transform-origin: 0 100%; }
+.am-holo b { position: absolute; left: 4%; right: 4%; height: 10px; background: linear-gradient(180deg, transparent, rgba(255,255,255,.5), transparent); animation: am-varre 2.2s linear infinite; }
+.am-barra { transform-box: fill-box; transform-origin: 50% 100%; animation: am-cresce 1.6s ease-in-out infinite alternate; }
+.am-linha { stroke-dasharray: 160; animation: am-traco 2.4s ease-in-out infinite; }
+@keyframes am-cresce { from { transform: scaleY(.25) } to { transform: scaleY(1) } }
+@keyframes am-traco { from { stroke-dashoffset: 160 } 60%,100% { stroke-dashoffset: 0 } }
+@keyframes am-holo-in { from { opacity: 0; transform: scale(.3) } to { opacity: 1; transform: scale(1) } }
+/* notebook (trabalhando) */
+.am-note { position: absolute; left: 12%; right: 10%; bottom: 3%; height: 24%; filter: drop-shadow(0 8px 12px rgba(0,0,0,.5)) drop-shadow(0 0 12px rgba(139,92,246,.55)); animation: am-note-in .45s cubic-bezier(.2,.9,.3,1.2) both; }
+.am-note-a { animation: am-brilha 1.6s ease-in-out infinite; }
+.am-tecla { position: absolute; left: 0; right: 0; top: -14%; display: flex; justify-content: center; gap: 9px; }
+.am-tecla u { width: 7px; height: 7px; border-radius: 50%; background: #c4b5fd; opacity: 0; animation: am-tec .6s ease-out infinite; } .am-tecla u:nth-child(2) { animation-delay: .15s } .am-tecla u:nth-child(3) { animation-delay: .3s } .am-tecla u:nth-child(4) { animation-delay: .45s }
+@keyframes am-note-in { from { opacity: 0; transform: translateY(40px) scale(.8) } to { opacity: 1; transform: none } }
+@keyframes am-brilha { 0%,100% { opacity: .6 } 50% { opacity: 1 } }
+@keyframes am-tec { 0% { opacity: 0; transform: translateY(8px) } 40% { opacity: 1 } 100% { opacity: 0; transform: translateY(-12px) } }
+.am-executing .am-corpo, .am-writing .am-corpo { animation: am-escrevendo .26s ease-in-out infinite alternate; }
+.am-analyzing .am-corpo, .am-typing .am-corpo { animation: am-digita 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .am-analisa, .am-analisa b, .am-holo, .am-holo b, .am-barra, .am-linha, .am-note, .am-note-a, .am-tecla u, .am-ondas path, .am-listening .am-img { animation: none !important; } }
+.aa-orb { padding: 8px 0 0 !important; }
+.aa-hero { width: 100%; }

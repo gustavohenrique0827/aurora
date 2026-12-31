@@ -44,7 +44,7 @@ export default function Login() {
   return (
     <div className="aa-login">
       <form onSubmit={entrar}>
-        <div className="aa-avatar" style={{ width: 130, height: 120 }}><AuroraMascote modo="idle" size={130} /></div>
+        <div className="aa-avatar" style={{ width: 130, height: 130 }}><AuroraMascote modo="idle" size={130} /></div>
         <h1>Aurora <span className="aa-sub">Inteligência Comercial</span></h1>
         <div className="aa-login-spy"><img src="/spy-icon.png" alt="" /> Entre com a sua conta do SPY</div>
         <p>Entre com o mesmo e-mail e a mesma senha que você usa no SPY.</p>

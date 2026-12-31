@@ -12,8 +12,7 @@ import SpyEmbed from "./SpyEmbed";
 import { ATALHOS_AURORA, primeiroNome, saudacaoDaAurora, trechosDaResposta } from "../lib/auroraChat";
 import { useAuroraVoice } from "../hooks/useAuroraVoice";
 import { AuroraMascote, type MascoteModo } from "../components/AuroraMascote";
-import { lazy, Suspense } from "react";
-const Mascote3D = lazy(() => import("../components/AuroraMascote3D").then((m) => ({ default: m.AuroraMascote3D })));
+
 import "../aurora-app.css";
 
 interface Msg { id: string; role: "aurora" | "user"; text: string; opcoes?: string[]; novo?: boolean; curtiu?: boolean }
@@ -104,9 +103,7 @@ function Avatar({ modo, tamanho }: { modo: MascoteModo; tamanho: number }) {
   };
   return (
     <div className="aa-avatar" style={{ width: tamanho, height: tamanho }} onClick={toque}>
-      {tamanho >= 90
-        ? <Suspense fallback={<AuroraMascote modo="idle" size={tamanho} />}><Mascote3D modo={feliz ? "happy" : modo} size={tamanho} /></Suspense>
-        : <AuroraMascote modo={feliz ? "happy" : modo} size={tamanho} />}
+      <AuroraMascote modo={feliz ? "happy" : modo} size={tamanho} />
     </div>
   );
 }
@@ -256,7 +253,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
   const ultimaAurora = [...msgs].reverse().find((m) => m.role === "aurora" && m.id !== "saudacao" && m.id !== "sugestoes")?.text ?? "";
 
   const escrevendo = msgs.some((m) => m.novo);
-  const modo: MascoteModo = ouvindo ? "listening" : erro ? "error" : carregando ? "thinking" : falando ? "speaking" : escrevendo ? "writing" : vista !== "chat" ? "viewing" : texto.trim() ? "typing" : "idle";
+  const modo: MascoteModo = ouvindo ? "listening" : erro ? "error" : carregando ? "executing" : falando ? "speaking" : escrevendo ? "writing" : vista !== "chat" ? "viewing" : texto.trim() ? "analyzing" : "idle";
 
   const guardarAtual = () => { if (conversas.some((c) => c.id === atualId)) setPilha((p) => [...p.filter((x) => x !== atualId), atualId].slice(-20)); };
   const nova = () => {
