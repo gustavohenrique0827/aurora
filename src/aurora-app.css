@@ -654,3 +654,20 @@ canvas.am-cv { position: absolute; top: 0; max-width: none; height: 100%; }
 .aa-retrato-lapis { position: absolute; right: 2%; bottom: 4%; width: 22%; height: 22%; max-width: 62px; max-height: 62px; min-width: 34px; min-height: 34px; border-radius: 50%; display: grid; place-items: center; background: #2a2a2c; color: #fff; border: 3px solid #181818; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
 .aa-retrato-lapis:hover { background: var(--aa-accent); }
 .aa-status i { background: #34c759; }
+
+/* v15 — topo do chat no celular (estilo Muse): círculos nas pontas, retrato no centro com o nome embaixo */
+.aa-mtop { display: none; }
+@media (max-width: 999px) {
+  .aa-bar-chat { display: none; }
+  .aa-mtop { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; flex: none; position: relative; z-index: 5; padding: calc(10px + env(safe-area-inset-top)) 12px 6px; background: linear-gradient(180deg, rgba(76,29,149,.35), rgba(19,14,33,0)); }
+  .aa-mtop-esq { display: flex; align-items: center; gap: 8px; min-width: 0; padding-top: 6px; }
+  .aa-mtop-dir { display: flex; justify-content: flex-end; padding-top: 6px; }
+  .aa-mtop-centro { display: flex; flex-direction: column; align-items: center; }
+  .aa-mtop-c { width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #f0eefa; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.08); }
+  .aa-mtop-c:active { transform: scale(.94); }
+  .aa-mtop-pill { height: 46px; padding: 0 18px; border-radius: 999px; font-size: 16px; font-weight: 500; color: #f0eefa; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.08); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .aa-mtop-nome { margin-top: -16px; z-index: 2; height: 38px; padding: 0 20px; border-radius: 999px; font-size: 17px; font-weight: 600; color: #fff; background: #2b2540; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+}
+@media (max-width: 380px) { .aa-mtop-pill { display: none; } }
+@media (min-width: 1000px) { .aa-mtop { display: none; } }
+.aa-retrato-in .am-corpo { animation: none !important; transform: none !important; }
