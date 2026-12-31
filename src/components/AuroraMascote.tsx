@@ -84,8 +84,8 @@ export function AuroraMascote({ modo, size }: { modo: MascoteModo; size: number;
       else if (m === "viewing") { p.head = -6 + 4 * Math.sin(t * 0.8); p.hx = 12; p.armR = 20 * Math.sin(t * 1.6) - 8; p.lean = 12 * Math.sin(t * 0.8); }
       else if (m === "happy" || m === "success") { p.armR = 34 * Math.sin(t * 9); p.armL = -28 * Math.sin(t * 9); p.head = 10 * Math.sin(t * 4.5); p.bounce = 24 * Math.abs(Math.sin(t * 4.5)); p.lean = 20 * Math.sin(t * 4.5); }
       else if (m === "error" || m === "warning") { p.head = -11 + 2 * Math.sin(t * 6); p.hy += 10; p.armR = -12; p.armL = 8; p.lean = -6; }
-      // Aurora reta: sem anel, sem inclinar o corpo, braços para baixo; só respira, pisca e mexe a cabeça de leve
-      p.lean = 0; p.sway = 0; p.armL = 0; p.armR = 100 + p.armR * 0.1; p.head *= 0.45; p.bounce *= 0.4;
+      // Aurora reta: sem anel e sem inclinar o corpo, com a pose original da imagem; só respira, pisca e mexe a cabeça de leve
+      p.lean = 0; p.sway = 0; p.armL = 0; p.armR = 6 * Math.sin(t * 1.4) - 2; p.head *= 0.45; p.bounce *= 0.4;
       r.desenhar(p);
       if (rig.current) rig.current.style.transform = `translateY(${-p.bounce * k}px) rotate(${p.sway}deg) scale(${1 + (1 - p.breath) * 0.6}, ${p.breath})`;
       if (cab.current) cab.current.style.transform = `rotate(${p.head}deg) translate(${(p.hx + p.lean) * k}px, ${p.hy * k}px)`;
