@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { supabase, SPY_URL } from "../lib/supabase";
 import { AuroraMascote } from "../components/AuroraMascote";
+import { usePrefs } from "../lib/preferencias";
 import "../aurora-app.css";
 
 const CHAVE_EMAIL = "aurora_app_email";
 
 /** Entrada com o MESMO e-mail e senha do SPY (mesmo projeto Supabase): quem entra no SPY entra aqui. */
 export default function Login() {
+  const { prefs } = usePrefs();
   const [email, setEmail] = useState(() => { try { return localStorage.getItem(CHAVE_EMAIL) ?? ""; } catch { return ""; } });
   const [senha, setSenha] = useState("");
   const [ver, setVer] = useState(false);
@@ -15,7 +17,6 @@ export default function Login() {
   const [info, setInfo] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  useEffect(() => { document.title = "Aurora Inteligência Comercial · Entrar"; }, []);
 
   const entrar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,7 +46,7 @@ export default function Login() {
     <div className="aa-login">
       <form onSubmit={entrar}>
         <div className="aa-avatar" style={{ width: 130, height: 130 }}><AuroraMascote modo="idle" size={130} /></div>
-        <h1>Aurora <span className="aa-sub">Inteligência Comercial</span></h1>
+        <h1>{prefs.nome} <span className="aa-sub">{prefs.subtitulo}</span></h1>
         <div className="aa-login-spy"><img src="/spy-icon.png" alt="" /> Entre com a sua conta do SPY</div>
         <p>Entre com o mesmo e-mail e a mesma senha que você usa no SPY.</p>
         <input type="email" autoComplete="username" inputMode="email" placeholder="E-mail do SPY" value={email} onChange={(e) => setEmail(e.target.value)} required />

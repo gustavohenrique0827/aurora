@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabase";
 import { carregarPerfil, listarReunioes, listarTarefas, type Perfil } from "./lib/dados";
 import Login from "./pages/Login";
 import AuroraApp from "./pages/AuroraApp";
+import { PrefsProvider } from "./lib/preferencias";
 
 class Protecao extends Component<{ children: ReactNode }, { caiu: boolean }> {
   state = { caiu: false };
@@ -63,4 +64,4 @@ function Conteudo() {
   return <AuroraApp key={perfil.id} perfil={perfil} tasks={tasks} reunioes={reunioes} recarregar={() => void recarregar()} onSair={() => supabase?.auth.signOut()} />;
 }
 
-export default function App() { return <Protecao><Conteudo /></Protecao>; }
+export default function App() { return <Protecao><PrefsProvider><Conteudo /></PrefsProvider></Protecao>; }

@@ -7,9 +7,9 @@ export function primeiroNome(nome?: string | null): string {
   return primeiro.charAt(0).toLocaleUpperCase("pt-BR") + primeiro.slice(1).toLocaleLowerCase("pt-BR");
 }
 
-export function saudacaoDaAurora(nome?: string | null): string {
+export function saudacaoDaAurora(nome?: string | null, assistente = "Aurora"): string {
   const primeiro = primeiroNome(nome);
-  return `Olá${primeiro ? `, ${primeiro}` : ""}! Sou a Aurora. Como posso ajudar? Escreva, fale ou escolha um atalho.`;
+  return `Olá${primeiro ? `, ${primeiro}` : ""}! Sou a ${assistente}. Como posso ajudar? Escreva, fale ou escolha um atalho.`;
 }
 
 export const ATALHOS_AURORA = ["Resuma o meu dia", "Quais tarefas estão atrasadas?", "Quais leads estão sem contato?", "Quais são as próximas reuniões?"];

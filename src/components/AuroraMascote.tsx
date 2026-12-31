@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePrefs } from "../lib/preferencias";
 import type { AuroraCoreMode } from "./auroraCoreStates";
 
 /** Estados da personagem: os da Aurora + os que mostram o que ela está fazendo por você. */
@@ -13,6 +14,19 @@ const IMG = "/aurora-mascote.webp";
 
 export function AuroraMascote({ modo, size }: { modo: MascoteModo; size: number; cabeca?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { prefs } = usePrefs();
+  // gestos: no automático ela troca sozinha de tempos em tempos (parada só respira)
+  const GESTOS = ["acena", "danca", "espia", "pula", "gira", "flutua"];
+  const [gesto, setGesto] = useState("acena");
+  useEffect(() => {
+    if (size < 90) return;
+    if (prefs.pose !== "auto") { setGesto(prefs.pose); return; }
+    let i = 0, t: ReturnType<typeof setTimeout>;
+    const prox = () => { setGesto(GESTOS[i % GESTOS.length]); i++; t = setTimeout(prox, 4200 + Math.random() * 2400); };
+    prox();
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefs.pose, size]);
 
   // Ela inclina a cabeça na direção do ponteiro (só nas versões grandes).
   useEffect(() => {
@@ -44,10 +58,12 @@ export function AuroraMascote({ modo, size }: { modo: MascoteModo; size: number;
   const analisa = modo === "analyzing" || modo === "typing";
   const holo = modo === "viewing";
   return (
-    <div ref={ref} className={`am am-${modo}`} style={{ width: size * 0.764, height: size }} role="img" aria-label="Aurora">
+    <div ref={ref} className={`am am-${modo} am-g-${gesto}`} style={{ width: size * 0.764, height: size }} role="img" aria-label="Aurora">
       <div className="am-halo" />
       <div className="am-corpo">
         <img className="am-img" src={IMG} alt="" draggable={false} />
+        <i className="am-bochecha esq" /><i className="am-bochecha dir" />
+        <span className="am-peito" style={{ fontSize: Math.min(0.049, 0.141 / (Math.max(1, prefs.nome.length) * 0.56)) * size }}>{prefs.nome}</span>
         {/* piscada / olhos felizes por cima da arte */}
         <i className={`am-pal esq${feliz ? " feliz" : ""}`} /><i className={`am-pal dir${feliz ? " feliz" : ""}`} />
         {/* boca */}
