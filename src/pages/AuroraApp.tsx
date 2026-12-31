@@ -6,7 +6,7 @@ import {
 import { SPY_URL, spyFetch } from "../lib/supabase";
 import { createContext, useContext } from "react";
 import type { Perfil } from "../lib/dados";
-import { Palette, Pencil, Zap, Sparkles as Brilho, Volume2, Laptop, TriangleAlert } from "lucide-react";
+import { Palette, Pencil, Zap, Sparkles as Brilho, Volume2, Laptop, TriangleAlert, ScanSearch, ChartColumn } from "lucide-react";
 import { usePrefs } from "../lib/preferencias";
 import Personalizar from "../components/Personalizar";
 import Checklist from "./Checklist";
@@ -97,11 +97,45 @@ function Digitando({ texto, aoCrescer, aoTerminar }: { texto: string; aoCrescer:
 }
 
 /** A Aurora (personagem). Tocar nela faz ela acenar e ficar feliz. */
+/** Objetos que aparecem junto da Aurora no retrato redondo, conforme o que ela faz: notebook escrevendo, painel que escaneia, gráfico, pensamentos, ondas. */
+function Adereco({ est }: { est: string }) {
+  if (est === "trab") return (
+    <div className="aa-ad aa-ad-note" aria-hidden>
+      <svg viewBox="0 0 120 80" width="100%" height="100%">
+        <rect x="14" y="2" width="92" height="56" rx="6" fill="#1d1238" stroke="#a78bfa" strokeWidth="2.4" />
+        {[0, 1, 2, 3].map((i) => <path key={i} className="aa-escreve" style={{ animationDelay: `${i * 0.55}s` }} d={`M24 ${14 + i * 11} H${52 + ((i * 23) % 40)}`} stroke={i % 2 ? "#5eead4" : "#e9e1ff"} strokeWidth="3.4" strokeLinecap="round" fill="none" />)}
+        <rect className="aa-cursor" x="96" y="46" width="4" height="8" rx="1" fill="#c4b5fd" />
+        <path d="M2 62 H118 L120 72 Q120 78 112 78 H8 Q0 78 0 72 Z" fill="#cdbdf6" stroke="#8b5cf6" strokeWidth="1.6" />
+        <rect x="44" y="66" width="32" height="4" rx="2" fill="#8b5cf6" opacity=".55" />
+      </svg>
+      <em className="aa-teclas"><u /><u /><u /></em>
+    </div>
+  );
+  if (est === "analisa") return (
+    <div className="aa-ad aa-ad-scan" aria-hidden>
+      <svg viewBox="0 0 80 64" width="100%" height="100%"><rect x="1.5" y="1.5" width="77" height="61" rx="8" fill="rgba(124,58,237,.28)" stroke="#c4b5fd" strokeWidth="1.6" />
+        <circle cx="34" cy="28" r="13" fill="none" stroke="#e9e1ff" strokeWidth="3" /><path d="M44 38 L58 52" stroke="#e9e1ff" strokeWidth="4" strokeLinecap="round" /></svg>
+      <b className="aa-varre" />
+    </div>
+  );
+  if (est === "olha") return (
+    <div className="aa-ad aa-ad-holo" aria-hidden>
+      <svg viewBox="0 0 80 64" width="100%" height="100%"><rect x="1.5" y="1.5" width="77" height="61" rx="8" fill="rgba(124,58,237,.3)" stroke="#c4b5fd" strokeWidth="1.6" />
+        {[0, 1, 2, 3].map((i) => <rect key={i} className="am-barra" style={{ animationDelay: `${i * 0.18}s` }} x={12 + i * 16} y="26" width="10" height="28" rx="2.5" fill="#e9e1ff" />)}
+        <path className="am-linha" d="M10 22 L28 14 L46 19 L62 8 L72 11" fill="none" stroke="#5eead4" strokeWidth="2.2" strokeLinecap="round" /></svg>
+    </div>
+  );
+  if (est === "pensa") return <div className="aa-ad aa-ad-dots" aria-hidden><u /><u /><u /></div>;
+  if (est === "ouve") return <div className="aa-ad aa-ad-ondas" aria-hidden><i /><i /><i /></div>;
+  return null;
+}
+
 /** Retrato redondo da Aurora (rosto e fones sobre fundo preto), como o perfil do Muse; o lápis abre a personalização. */
 function Retrato({ modo, d, editar }: { modo: MascoteModo; d: number; editar?: () => void }) {
   const S = Math.round(d * 1.42);
-  const est = modo === "listening" ? "ouve" : modo === "thinking" || modo === "analyzing" || modo === "typing" ? "pensa" : modo === "speaking" ? "fala" : modo === "executing" || modo === "writing" ? "trab" : modo === "error" || modo === "warning" ? "erro" : "";
-  const rotulo: Record<string, string> = { ouve: "Ouvindo", pensa: "Pensando", fala: "Falando", trab: "Trabalhando", erro: "Algo deu errado" }; // altura da mascote inteira; só o rosto aparece no círculo
+  const est = modo === "listening" ? "ouve" : modo === "thinking" ? "pensa" : modo === "analyzing" || modo === "typing" ? "analisa" : modo === "speaking" ? "fala" : modo === "executing" || modo === "writing" ? "trab" : modo === "viewing" ? "olha" : modo === "error" || modo === "warning" ? "erro" : "";
+  const rotulo: Record<string, string> = { ouve: "Ouvindo", pensa: "Pensando", analisa: "Analisando", fala: "Falando", trab: "Trabalhando", olha: "Olhando os dados", erro: "Algo deu errado" };
+  const ic = d > 100 ? 18 : 14; // altura da mascote inteira; só o rosto aparece no círculo
   return (
     <div className={`aa-retrato${est ? ` aa-st-${est}` : ""}`} style={{ width: d, height: d }}>
       {est && <i className="aa-ring" aria-hidden />}
@@ -109,9 +143,10 @@ function Retrato({ modo, d, editar }: { modo: MascoteModo; d: number; editar?: (
         <div style={{ position: "absolute", left: d / 2 - 0.315 * S, top: d * 0.5 - 0.283 * S }}>
           <Avatar modo={modo} tamanho={S} />
         </div>
+        <Adereco est={est} />
       </div>
       {est && <span className="aa-badge" role="status" aria-label={rotulo[est]} title={rotulo[est]}>
-        {est === "ouve" ? <span className="aa-eq"><u /><u /><u /><u /></span> : est === "pensa" ? <Brilho size={d > 100 ? 18 : 14} /> : est === "fala" ? <Volume2 size={d > 100 ? 18 : 14} /> : est === "trab" ? <Laptop size={d > 100 ? 18 : 14} /> : <TriangleAlert size={d > 100 ? 18 : 14} />}
+        {est === "ouve" ? <span className="aa-eq"><u /><u /><u /><u /></span> : est === "pensa" ? <Brilho size={ic} /> : est === "analisa" ? <ScanSearch size={ic} /> : est === "fala" ? <Volume2 size={ic} /> : est === "trab" ? <Laptop size={ic} /> : est === "olha" ? <ChartColumn size={ic} /> : <TriangleAlert size={ic} />}
       </span>}
       {editar && <button className="aa-retrato-lapis" onClick={editar} aria-label="Personalizar a Aurora"><Pencil size={d > 150 ? 22 : 16} /></button>}
     </div>
