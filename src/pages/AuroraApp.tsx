@@ -6,7 +6,7 @@ import {
 import { SPY_URL, spyFetch } from "../lib/supabase";
 import { createContext, useContext } from "react";
 import type { Perfil } from "../lib/dados";
-import { Palette } from "lucide-react";
+import { Palette, Pencil, Zap } from "lucide-react";
 import { usePrefs } from "../lib/preferencias";
 import Personalizar from "../components/Personalizar";
 import Checklist from "./Checklist";
@@ -97,6 +97,21 @@ function Digitando({ texto, aoCrescer, aoTerminar }: { texto: string; aoCrescer:
 }
 
 /** A Aurora (personagem). Tocar nela faz ela acenar e ficar feliz. */
+/** Retrato redondo da Aurora (rosto e fones sobre fundo preto), como o perfil do Muse; o lápis abre a personalização. */
+function Retrato({ modo, d, editar }: { modo: MascoteModo; d: number; editar?: () => void }) {
+  const S = Math.round(d * 1.62); // altura da mascote inteira; só o rosto aparece no círculo
+  return (
+    <div className="aa-retrato" style={{ width: d, height: d }}>
+      <div className="aa-retrato-in" style={{ width: d, height: d }}>
+        <div style={{ position: "absolute", left: d / 2 - 0.407 * 0.764 * S, top: d * 0.5 - 0.27 * S }}>
+          <Avatar modo={modo} tamanho={S} />
+        </div>
+      </div>
+      {editar && <button className="aa-retrato-lapis" onClick={editar} aria-label="Personalizar a Aurora"><Pencil size={d > 150 ? 22 : 16} /></button>}
+    </div>
+  );
+}
+
 function Avatar({ modo, tamanho }: { modo: MascoteModo; tamanho: number }) {
   const [feliz, setFeliz] = useState(false);
   const toque = () => {
@@ -538,9 +553,9 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
       {/* ── painel da Aurora (computador) ── */}
       {vista === "chat" && <aside className="aa-side" aria-label="Perfil da Aurora">
         <div className="aa-profile">
-          <Avatar modo={modo} tamanho={210} />
+          <Retrato modo={modo} d={250} editar={() => setPersonalizar(true)} />
           <h2>{nomeIA}</h2>
-          <div className="aa-status"><i><Check size={13} color="#0b2a12" strokeWidth={3.5} /></i> Conectada</div>
+          <div className="aa-status"><i><Zap size={13} color="#0b2a12" fill="#0b2a12" strokeWidth={2} /></i> Conectada</div>
         </div>
         <div className="aa-seg" role="tablist">
           <button className={aba === "agenda" ? "on" : ""} aria-label="Agenda" onClick={() => setAba("agenda")}><List size={22} /></button>
@@ -549,7 +564,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
 
         {aba === "agenda" ? (
           <>
-            <Secao id="prog" titulo={`${proximas.length} reunião${proximas.length === 1 ? "" : "ões"} agendada${proximas.length === 1 ? "" : "s"}`}>
+            <Secao id="prog" titulo={`${proximas.length} ${proximas.length === 1 ? "reunião agendada" : "reuniões agendadas"}`}>
               {proximas.length === 0 && <div className="aa-empty">Nenhuma reunião marcada.</div>}
               {proximas.map((r) => (
                 <div className="aa-item" key={r.id} role="button" tabIndex={0} onClick={() => ir("/app/agenda/reunioes")} onKeyDown={(e) => e.key === "Enter" && ir("/app/agenda/reunioes")}>
