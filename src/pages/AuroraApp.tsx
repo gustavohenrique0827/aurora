@@ -410,14 +410,14 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
         }}
       >
         {vista === "chat" && (
-          <header className="aa-mtop">
+          <header className={`aa-mtop${vazio ? "" : " aa-mtop-mini"}`}>
             <div className="aa-mtop-esq">
               {pilha.length > 0 && <button className="aa-mtop-c" onClick={voltar} aria-label="Voltar à conversa anterior"><ArrowLeft size={22} /></button>}
               <button className="aa-mtop-c" onClick={() => setGaveta("menu")} aria-label="Abrir o menu"><Menu size={22} /></button>
               <button className="aa-mtop-c" onClick={() => setGaveta("conversas")} aria-label="Conversas"><List size={22} /></button>
             </div>
             <div className="aa-mtop-centro">
-              <Retrato modo={modo} d={148} />
+              <Retrato modo={modo} d={vazio ? 148 : 70} />
               <button className="aa-mtop-nome" onClick={() => setPersonalizar(true)} aria-label="Personalizar a Aurora">{nomeIA}</button>
             </div>
             <div className="aa-mtop-dir">

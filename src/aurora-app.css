@@ -683,3 +683,18 @@ canvas.am-cv { position: absolute; top: 0; max-width: none; height: 100%; }
   .aa-hero { margin-top: 0; }
 }
 @media (max-width: 380px) { .aa-mtop-esq .aa-mtop-c:nth-child(2) { display: none; } }
+
+/* v17 — celular: conversa mais compacta e legível; formulário de tarefa enxuto */
+@media (max-width: 999px) {
+  .aa-mtop-mini { align-items: center; padding-bottom: 8px; }
+  .aa-mtop-mini .aa-mtop-esq, .aa-mtop-mini .aa-mtop-dir { padding-top: 0; }
+  .aa-mtop-mini .aa-mtop-c { width: 44px; height: 44px; }
+  .aa-mtop-mini .aa-mtop-nome { display: none; }
+  .aa-msg { font-size: 16.5px; line-height: 1.5; }
+  .aa-msg.aurora { padding: 14px 16px; border-radius: 20px; border-top-left-radius: 8px; }
+  .aa-msg.user { padding: 11px 16px; border-radius: 20px; border-top-right-radius: 8px; }
+  .aa-msg ul { margin-bottom: 8px; }
+  .aa-add { padding: 10px; gap: 8px; border-radius: 18px; }
+  .aa-add input { font-size: 16px; min-height: 44px; }
+  .aa-add button[type="submit"] { width: 48px; height: 48px; border-radius: 14px; }
+}
