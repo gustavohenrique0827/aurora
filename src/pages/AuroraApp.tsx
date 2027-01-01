@@ -182,7 +182,8 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
   const chamar = prefs.chamar.trim() || primeiroNome(perfil.nome);
   const [personalizar, setPersonalizar] = useState(false);
   const [vista, setVista] = useState<Vista>(() => (prefs.telaInicial === "checklist" ? "checklist" : prefs.telaInicial === "ideias" ? "ideias" : "chat"));
-  const [spyRota, setSpyRota] = useState("/app/dashboard");
+  const [spyRota, setSpyRota] = useState("hoje");
+  const [spyAberto, setSpyAberto] = useState(false); // depois da 1ª visita o SPY fica montado (escondido) para não perder onde você estava
   const [aviso, setAviso] = useState<string | null>(null);
   const toast = {
     info: (m: string) => { setAviso(m); setTimeout(() => setAviso(null), 5000); },
@@ -338,10 +339,11 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
     if (!t || carregandoRef.current) return;
     voiceRef.current?.primeAudio();
     tocar();
-    if (!reenvio && configRef.current(t)) { setTexto(""); return; }   // era configuração: resolvido aqui, não vai para a IA
+    if (!reenvio && configRef.current(t)) { setTexto(""); if (taRef.current) taRef.current.style.height = "auto"; return; }   // era configuração: resolvido aqui, não vai para a IA
     ultimaRef.current = t;
     if (!reenvio) setMsgs((p) => [...p.filter((m) => m.id !== "saudacao" && m.id !== "sugestoes"), { id: novoId(), role: "user", text: t }]);
     setTexto("");
+    if (taRef.current) taRef.current.style.height = "auto";   // a caixa volta ao tamanho de uma linha
     setCarregando(true);
     setErro(null);
     try {
@@ -436,6 +438,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
   };
   const ir = (rota: string) => {
     setGaveta(null);
+    if (!rota.startsWith("/app/tarefas")) setSpyAberto(true);
     if (rota.startsWith("/app/tarefas")) setVista("checklist");
     else { setSpyRota(rota); setVista("spy"); }
   };
@@ -544,21 +547,6 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
           else if (gaveta && dx < -70) setGaveta(null);
         }}
       >
-        {vista === "chat" && (
-          <header className={`aa-mtop${vazio ? "" : " aa-mtop-mini"}`}>
-            <div className="aa-mtop-esq">
-              <button className="aa-mtop-c" onClick={() => (pilha.length > 0 ? voltar() : setGaveta("conversas"))} aria-label={pilha.length > 0 ? "Voltar à conversa anterior" : "Abrir as conversas"}><ArrowLeft size={22} /></button>
-              <button className="aa-mtop-pill" onClick={() => setGaveta("conversas")} aria-label="Conversas">{conversas.find((c) => c.id === atualId)?.titulo ?? "Nova conversa"}</button>
-            </div>
-            <div className="aa-mtop-centro">
-              <Retrato modo={modo} d={vazio ? 64 : 60} />
-              <button className="aa-mtop-nome" onClick={() => setPersonalizar(true)} aria-label="Personalizar a Aurora">{nomeIA}</button>
-            </div>
-            <div className="aa-mtop-dir">
-              <button className="aa-mtop-c" onClick={ligar} aria-label={`Ligar para ${nomeIA}`}><Phone size={22} /></button>
-            </div>
-          </header>
-        )}
         <header className={`aa-bar${vista === "chat" ? " aa-bar-chat" : ""}`}>
           {semRede && <div className="aa-offline" role="status">Sem internet</div>}
           {vista === "chat" && pilha.length > 0
@@ -581,14 +569,14 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
 
         {vista === "checklist" && <Checklist perfil={perfil} tasks={tasks} recarregar={recarregar} avisar={toast.info} abrirNoSpy={ir} />}
         {vista === "ideias" && <Ideias perfil={perfil} avisar={toast.info} abrirNoSpy={ir} />}
-        {vista === "spy" && <SpyEmbed rota={spyRota} trocar={setSpyRota} />}
+        {(vista === "spy" || spyAberto) && <div style={{ flex: 1, minHeight: 0, flexDirection: "column", display: vista === "spy" ? "flex" : "none" }}><SpyEmbed admin={perfil.isAdmin === true} tasks={tasks} reunioes={reunioes} rota={spyRota} trocar={setSpyRota} perguntar={(t) => { setTexto(t); setVista("chat"); }} /></div>}
 
         {vista === "chat" && <>
         <div className="aa-scroll">
           <div className="aa-thread" role="log" aria-live="polite" aria-relevant="additions">
             {vazio && (
               <div className="aa-hero">
-                <div className="aa-orb"><Avatar modo={modo} tamanho={300} /></div>
+                <div className="aa-orb"><Avatar modo={modo} tamanho={260} /></div>
                 <h1>Olá{chamar ? `, ${chamar}` : ""}</h1>
                 <p>Sou a {nomeIA}. Como posso ajudar?</p>
               </div>

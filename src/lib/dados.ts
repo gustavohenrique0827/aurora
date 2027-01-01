@@ -1,7 +1,7 @@
-import { supabase } from "./supabase";
+import { supabase, spyFetch } from "./supabase";
 
 /** Quem está usando o app: vem do cadastro do SPY (public.users + colaboradores). */
-export interface Perfil { id: string; nome: string; tenantId: string | null; colaboradorId: string | null }
+export interface Perfil { id: string; nome: string; tenantId: string | null; colaboradorId: string | null; isAdmin?: boolean }
 
 export const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
@@ -16,10 +16,10 @@ function motivo(e: { message?: string; code?: string } | null): string | null {
 export async function carregarPerfil(uid: string, nomeFallback: string): Promise<Perfil> {
   if (!supabase) return { id: uid, nome: nomeFallback, tenantId: null, colaboradorId: null };
   const [u, c] = await Promise.all([
-    supabase.from("users").select("name,tenant_id").eq("id", uid).maybeSingle(),
+    supabase.from("users").select("name,tenant_id,is_tenant_admin").eq("id", uid).maybeSingle(),
     supabase.from("colaboradores").select("id").eq("user_id", uid).limit(1).maybeSingle(),
   ]);
-  return { id: uid, nome: u.data?.name || nomeFallback, tenantId: u.data?.tenant_id ?? null, colaboradorId: c.data?.id ?? null };
+  return { id: uid, nome: u.data?.name || nomeFallback, tenantId: u.data?.tenant_id ?? null, colaboradorId: c.data?.id ?? null, isAdmin: u.data?.is_tenant_admin === true };
 }
 
 // ── checklist (tarefas do SPY) ──
@@ -89,4 +89,26 @@ export async function moverIdeia(id: string, status: "producao"): Promise<string
   if (!supabase) return "Sem conexão.";
   const { error } = await supabase.from("marketing_content").update({ status }).eq("id", id);
   return motivo(error);
+}
+
+// ── resumo da empresa para "Hoje no SPY" (mesmas rotas que o painel do SPY usa; a regra de empresa é do servidor) ──
+export interface ResumoEmpresa {
+  pipeline: { valorAberto: number; ativos: number; quentes: number } | null;
+  financeiro: { receitaMes: number; resultadoMes: number; vencidoReceber: { value: number; count: number }; hoje: { entradas: number; saidas: number } } | null;
+}
+const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : 0);
+
+export async function carregarResumoEmpresa(): Promise<ResumoEmpresa> {
+  const [d, f] = await Promise.all([
+    spyFetch("/api/dashboard/summary").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    spyFetch("/api/finance/visao-geral-summary").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ]);
+  return {
+    pipeline: d ? { valorAberto: num(d.valorPipelineAberto), ativos: num(d.activeLeadsCount), quentes: num(d.leadsQuentes) } : null,
+    financeiro: f?.kpis ? {
+      receitaMes: num(f.kpis.receitaMes), resultadoMes: num(f.kpis.resultadoMes),
+      vencidoReceber: { value: num(f.kpis.vencidoReceber?.value), count: num(f.kpis.vencidoReceber?.count) },
+      hoje: { entradas: num(f.alertas?.hoje?.entradas), saidas: num(f.alertas?.hoje?.saidas) },
+    } : null,
+  };
 }

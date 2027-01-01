@@ -31,6 +31,8 @@ export default function Personalizar({ onClose, onConversar }: { onClose: () => 
             <div className="aa-cores">{CORES.map((c) => (
               <button key={c.id} className={prefs.cor === c.id ? "on" : ""} style={{ background: c.cor }} aria-label={c.nome} title={c.nome} onClick={() => mudar({ cor: c.id })} />
             ))}</div>
+            <div className="aa-pers-sec">Aparência</div>
+            <Seg valor={prefs.tema} opcoes={[["escuro", "Escuro"], ["claro", "Claro"], ["auto", "Automático"]]} aoMudar={(v) => mudar({ tema: v })} />
             <label>Fuso horário
               <select value={prefs.fuso} onChange={(e) => mudar({ fuso: e.target.value })}>
                 {fusos.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}

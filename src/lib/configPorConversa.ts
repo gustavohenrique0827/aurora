@@ -100,6 +100,12 @@ export function comando(texto: string, p: Prefs): Resposta | null {
   if (cor && (/\b(cor|tema|visual|app|aplicativo|sistema|tudo)\b/.test(n) || VERBO.test(n))) {
     return { texto: `Feito! Agora o app está em ${nomeDaCor(cor)}.`, mudancas: { cor }, opcoes: DESFAZER };
   }
+  // aparência: claro, escuro ou automático
+  if (/\b(modo|tema|aparencia|fundo|visual|app|aplicativo|tela|interface)\b/.test(n) || (VERBO.test(n) && n.split(/\s+/).length <= 4)) {
+    if (/\b(escuro|noturno|dark)\b/.test(n)) return { texto: "Pronto, modo escuro ligado.", mudancas: { tema: "escuro" }, opcoes: DESFAZER };
+    if (/\b(claro|branco|light)\b/.test(n) && !/\b(roxo|azul|rosa|verde|laranja)\b/.test(n)) return { texto: "Pronto, modo claro ligado.", mudancas: { tema: "claro" }, opcoes: DESFAZER };
+    if (/\bautomatic[oa]\b|\b(do|de)\s+(aparelho|celular|sistema)\b/.test(n) && /\b(modo|tema|aparencia)\b/.test(n)) return { texto: "Certo! A aparência agora acompanha o seu aparelho: clara de dia, escura à noite, se ele estiver assim.", mudancas: { tema: "auto" }, opcoes: DESFAZER };
+  }
   // fuso
   if (/\b(fuso|horario|hora)\b.*\b(aparelho|celular|computador|dispositivo|automatico)\b/.test(n)) {
     const id = fusoDoAparelho();
@@ -138,7 +144,7 @@ export function resumo(p: Prefs): string {
     "Suas configurações agora:",
     `• Eu me chamo ${p.nome}${p.subtitulo ? ` (${p.subtitulo})` : ""}`,
     `• Eu te chamo de ${p.chamar || "(ainda não escolhido)"}`,
-    `• Cor: ${nomeDaCor(p.cor)}`,
+    `• Cor: ${nomeDaCor(p.cor)}, aparência ${p.tema === "auto" ? "automática (do aparelho)" : p.tema === "claro" ? "clara" : "escura"}`,
     `• Fuso: ${nomeDoFuso(p.fuso)}, horário ${p.hora24 ? "24 horas" : "12 horas"}`,
     `• Listas: ${p.densidade === "compacto" ? "compactas" : "confortáveis"}`,
     `• Ao abrir: ${p.telaInicial === "chat" ? "conversa" : p.telaInicial === "checklist" ? "Checklist" : "Ideias"}`,
@@ -150,6 +156,7 @@ export function ajuda(): string {
     "• \"Me chama de Gu\"",
     "• \"Seu nome agora é Luna\"",
     "• \"Muda a cor para azul\" (roxo, azul, rosa, verde ou laranja)",
+    "• \"Modo claro\", \"modo escuro\" ou \"tema automático\"",
     "• \"Fuso de Manaus\" ou \"Usar o fuso do meu aparelho\"",
     "• \"Usar horário de 12 horas\" ou \"24 horas\"",
     "• \"Deixa as listas compactas\"",
@@ -159,14 +166,15 @@ export function ajuda(): string {
 }
 
 // ── conversa de boas-vindas ──
-export type Etapa = "chamar" | "cor" | "fuso" | "hora" | "densidade" | "tela";
-export const ORDEM: Etapa[] = ["chamar", "cor", "fuso", "hora", "densidade", "tela"];
+export type Etapa = "chamar" | "cor" | "tema" | "fuso" | "hora" | "densidade" | "tela";
+export const ORDEM: Etapa[] = ["chamar", "cor", "tema", "fuso", "hora", "densidade", "tela"];
 export const PULAR = "Pular por agora";
 
 export function pergunta(e: Etapa, primeiroNomeSpy: string): { texto: string; opcoes: string[] } {
   switch (e) {
     case "chamar": return { texto: "Como você quer que eu te chame?", opcoes: [...(primeiroNomeSpy ? [primeiroNomeSpy] : []), PULAR] };
     case "cor": return { texto: "Qual cor você prefere para o app? Já aplico para você ver.", opcoes: [...CORES.map((c) => c.nome), PULAR] };
+    case "tema": return { texto: "Prefere o app claro, escuro ou que acompanhe o seu aparelho?", opcoes: ["Escuro", "Claro", "Automático", PULAR] };
     case "fuso": return { texto: "Em que fuso horário você está? Assim as datas e horas das tarefas e reuniões ficam certas.", opcoes: ["Brasília", "Manaus", "Cuiabá", "Campo Grande", "Fortaleza", "Recife", "Salvador", "Rio Branco", "Usar o do meu aparelho", PULAR] };
     case "hora": return { texto: "Prefere ver os horários em 24 horas (14:30) ou em 12 horas (02:30 PM)?", opcoes: ["24 horas", "12 horas", PULAR] };
     case "densidade": return { texto: "Como prefere as listas do Checklist e das Ideias?", opcoes: ["Confortável", "Compacto", PULAR] };
@@ -200,6 +208,12 @@ export function responder(e: Etapa, texto: string, p: Prefs): ResultadoEtapa {
       if (c) return { tipo: "ok", mudancas: { cor: c }, eco: `Ficou ${nomeDaCor(c)}.` };
       return longo ? { tipo: "desvio" } : { tipo: "repetir", dica: "Escolha uma das cores: roxo, azul, rosa, verde-água ou laranja." };
     }
+    case "tema": {
+      if (/escur|noturn|dark/.test(nl)) return { tipo: "ok", mudancas: { tema: "escuro" }, eco: "Modo escuro." };
+      if (/clar|branc|light/.test(nl)) return { tipo: "ok", mudancas: { tema: "claro" }, eco: "Modo claro." };
+      if (/auto|aparelho|celular|sistema/.test(nl)) return { tipo: "ok", mudancas: { tema: "auto" }, eco: "A aparência vai acompanhar o seu aparelho." };
+      return longo ? { tipo: "desvio" } : { tipo: "repetir", dica: "Escolha Escuro, Claro ou Automático." };
+    }
     case "fuso": {
       if (/\b(aparelho|celular|computador|dispositivo|automatico)\b/.test(nl)) { const id = fusoDoAparelho(); return { tipo: "ok", mudancas: { fuso: id }, eco: `Uso o fuso do seu aparelho (${nomeDoFuso(id)}).` }; }
       const f = achaFuso(normalizar(o));
@@ -226,7 +240,7 @@ export function responder(e: Etapa, texto: string, p: Prefs): ResultadoEtapa {
 }
 
 export const boasVindas = (nomeSpy: string, nomeIA: string) =>
-  `Oi${nomeSpy ? `, ${nomeSpy}` : ""}! Eu sou a ${nomeIA}. Antes de começar, vamos deixar tudo do seu jeito? São só 6 perguntinhas rápidas, e depois você muda o que quiser falando comigo.`;
+  `Oi${nomeSpy ? `, ${nomeSpy}` : ""}! Eu sou a ${nomeIA}. Antes de começar, vamos deixar tudo do seu jeito? São só 7 perguntinhas rápidas, e depois você muda o que quiser falando comigo.`;
 
 export const fechamento = (p: Prefs, pulou: boolean) =>
   `${pulou ? "Tudo bem, a gente ajusta depois." : `Tudo pronto${p.chamar ? `, ${p.chamar}` : ""}!`} Para mudar qualquer coisa é só me pedir, por exemplo: "muda a cor para azul", "me chama de Gu" ou "fuso de Manaus". Digite "ajuda" para ver tudo que eu sei configurar. Agora me diga: como posso te ajudar?`;

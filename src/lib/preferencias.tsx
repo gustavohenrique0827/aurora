@@ -10,6 +10,7 @@ export interface Prefs {
   nome: string;          // como a assistente se chama
   subtitulo: string;
   cor: string;
+  tema: "auto" | "claro" | "escuro";   // aparência: segue o aparelho, clara ou escura
   chamar: string;        // como a assistente chama a pessoa
   fuso: string;          // fuso horário (IANA)
   hora24: boolean;
@@ -18,7 +19,7 @@ export interface Prefs {
   onboarding: "pendente" | "feito";  // a conversa de configuração inicial
   pose: string;          // legado (a Aurora agora fica sempre em pé e reta)
 }
-export const PADRAO: Prefs = { nome: "Aurora", subtitulo: "Inteligência Comercial", cor: "roxo", chamar: "", fuso: FUSO_PADRAO, hora24: true, densidade: "confortavel", telaInicial: "chat", onboarding: "pendente", pose: "auto" };
+export const PADRAO: Prefs = { nome: "Aurora", subtitulo: "Inteligência Comercial", cor: "verde", tema: "escuro", chamar: "", fuso: FUSO_PADRAO, hora24: true, densidade: "confortavel", telaInicial: "chat", onboarding: "pendente", pose: "auto" };
 
 export const CORES = [
   { id: "roxo", nome: "Roxo", cor: "#8b5cf6" },
@@ -43,6 +44,7 @@ export function sanear(o: unknown): Prefs {
     nome: txt(x.nome, 14, b.nome) || b.nome,
     subtitulo: typeof x.subtitulo === "string" ? x.subtitulo.trim().slice(0, 32) : b.subtitulo,
     cor: CORES.some((c) => c.id === x.cor) ? (x.cor as string) : b.cor,
+    tema: x.tema === "claro" || x.tema === "auto" ? x.tema : "escuro",
     chamar: txt(x.chamar, 20, ""),
     fuso: fusoValido(x.fuso) ? (x.fuso as string) : b.fuso,
     hora24: typeof x.hora24 === "boolean" ? x.hora24 : b.hora24,
@@ -101,6 +103,22 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // reflexos na tela + cópia neste aparelho + envio ao login (com uma pequena espera para juntar várias mudanças)
+  // tema: "auto" acompanha o aparelho e reage se ele mudar
+  useEffect(() => {
+    const escuro = window.matchMedia("(prefers-color-scheme: dark)");
+    const aplicar = () => {
+      const t = prefs.tema === "auto" ? (escuro.matches ? "escuro" : "claro") : prefs.tema;
+      document.documentElement.dataset.tema = t;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "claro" ? "#f3f6f8" : "#0b1118");
+      document.body.style.background = t === "claro" ? "#f3f6f8" : "#0b1118";
+    };
+    aplicar();
+    try { localStorage.setItem("aurora_tema", prefs.tema); } catch { /* sem armazenamento */ }
+    if (prefs.tema !== "auto") return;
+    escuro.addEventListener("change", aplicar);
+    return () => escuro.removeEventListener("change", aplicar);
+  }, [prefs.tema]);
+
   useEffect(() => {
     document.documentElement.dataset.cor = prefs.cor;
     document.documentElement.dataset.densidade = prefs.densidade;
