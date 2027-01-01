@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Building2, Briefcase, Users, Target, Search, Plus, Trash2, Link2, X, Mic, MessageSquare, ChartColumn, TrendingUp, Radar as R, Phone, Workflow, Zap, Menu, Bell, Check, ArrowRight, Eye, EyeOff, Mail, Lock, UserRound, Sparkles } from "lucide-react";
 import { useA2, type Papel } from "./ctx";
 import { Botao, Caixa, Capsula, Filtros, Linha, Radio, Rotulo, Topo, Vazio, ic, compacto } from "./ui";
@@ -7,6 +7,7 @@ import { useAuroraVoice, MENSAGEM_DE_ERRO_DE_VOZ } from "../hooks/useAuroraVoice
 import { diaSemanaMes, hora } from "../lib/tempo";
 import { supabase } from "../lib/supabase";
 import { planoNome } from "./dados2";
+import { DiagVista, useDiag } from "./Diag";
 
 export function Splash({ fim }: { fim: () => void }) {
   return (
@@ -85,7 +86,7 @@ const TILES = [
   { n: "Achar oportunidades", m: "Quais oportunidades quentes estão no SPY agora?", i: Sparkles }, { n: "Automatizar processos", m: "Quero automatizar um processo comercial", i: Workflow },
 ];
 export function Inicio({ nome }: { nome: string }) {
-  const a = useA2(); const [t, setT] = useState("");
+  const a = useA2(); const [t, setT] = useState(""); const dg = useDiag(); const seg = useRef<any>(0);
   const h = new Date().getHours(); const saud = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
   const top = a.dados.feed.find((f) => f.tipo === "insight");
   return (
@@ -93,7 +94,7 @@ export function Inicio({ nome }: { nome: string }) {
       <div className="a2-top">
         <button className="a2-ib" aria-label="Conversas" onClick={() => a.aba("conversas")}>{ic(Menu)}</button>
         <span className="av"><CapivaraPequena tamanho={40} /></span>
-        <div className="tt"><b>Aurora</b><span>{a.dados.empresa?.nome ?? "Sua empresa"} · empresa ativa</span></div>
+        <div className="tt" onPointerDown={() => { seg.current = setTimeout(dg.medir, 1000); }} onPointerUp={() => clearTimeout(seg.current)} onPointerLeave={() => clearTimeout(seg.current)}><b>Aurora</b><span>{a.dados.empresa?.nome ?? "Sua empresa"} · empresa ativa</span></div>
         <button className="a2-ib" aria-label="Avisos" onClick={() => a.aba("radar")}>{ic(Bell, 20)}</button>
       </div>
       <div className="a2-body">
@@ -103,6 +104,7 @@ export function Inicio({ nome }: { nome: string }) {
         {top && <div className="a2-card"><div style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 600, fontSize: 14 }}><span style={{ color: "var(--ink)" }}>{ic(Zap, 18)}</span>Insight da Aurora</div>
           <b style={{ fontWeight: 600 }}>{top.titulo}</b><Botao onClick={() => a.aba("radar")}>Ver oportunidades {ic(ArrowRight, 18)}</Botao></div>}
       </div>
+      {dg.txt && <DiagVista txt={dg.txt} fechar={dg.fechar} />}
       <Capsula valor={t} mudar={setT} enviar={() => { a.enviarNova(t); setT(""); }} voz={() => a.ir("voz")} />
     </>
   );
