@@ -6,7 +6,7 @@ import {
 import { SPY_URL, spyFetch } from "../lib/supabase";
 import { createContext, useContext } from "react";
 import type { Perfil } from "../lib/dados";
-import { Palette, Pencil, Zap, Sparkles as Brilho, Volume2, Laptop, TriangleAlert, ScanSearch, ChartColumn } from "lucide-react";
+import { X, Palette, Pencil, Zap, Sparkles as Brilho, Volume2, Laptop, TriangleAlert, ScanSearch, ChartColumn } from "lucide-react";
 import { usePrefs, type Prefs } from "../lib/preferencias";
 import AcompanharTela, { TELAS, type Acompanhar } from "./Acompanhar";
 import PainelAurora from "../components/PainelAurora";
@@ -614,7 +614,6 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
           {vista === "chat" && pilha.length > 0
             ? <button className="aa-bar-voltar" onClick={voltar} aria-label="Voltar à conversa anterior" title="Voltar à conversa anterior"><ArrowLeft size={22} /></button>
             : vista !== "chat" ? <button className="aa-bar-voltar" onClick={() => setVista("chat")} aria-label="Voltar para a conversa" title="Voltar para a conversa"><ArrowLeft size={22} /></button> : null}
-          <button className="aa-bar-menu" onClick={() => setGaveta("menu")} aria-label="Abrir o menu"><Menu size={24} /></button>
           <div className="aa-bar-titulo">
             <span className="aa-bar-orb"><Avatar modo={modo} tamanho={36} /></span>
             <div>
@@ -699,10 +698,10 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
 
         <nav className="aa-tabs" aria-label="Navegação">
           <button className={`aa-tab${vista === "chat" ? " on" : ""}`} onClick={() => setVista("chat")}><MessageCircle size={ICONE} fill={vista === "chat" ? "currentColor" : "none"} /><span>Conversa</span></button>
+          <button className={`aa-tab${vista === "feed" ? " on" : ""}`} onClick={() => setVista("feed")}><TELAS.feed.icone size={ICONE} /><span>Feed</span></button>
           <button className={`aa-tab${vista === "checklist" ? " on" : ""}`} onClick={() => setVista("checklist")}><SquareCheckBig size={ICONE} />{pendentesHoje > 0 && <em>{pendentesHoje}</em>}<span>Checklist</span></button>
           <button className={`aa-tab${vista === "ideias" ? " on" : ""}`} onClick={() => setVista("ideias")}><Lightbulb size={ICONE} /><span>Ideias</span></button>
-          <button className={`aa-tab${vista === "spy" ? " on" : ""}`} onClick={() => ir(spyRota)}><LayoutGrid size={ICONE} /><span>SPY</span></button>
-          <button className="aa-tab" onClick={() => setGaveta("menu")}><Menu size={ICONE} /><span>Menu</span></button>
+          <button className={`aa-tab${gaveta === "menu" || !["chat", "feed", "checklist", "ideias"].includes(vista) ? " on" : ""}`} onClick={() => setGaveta("menu")} aria-haspopup="dialog"><LayoutGrid size={ICONE} /><span>Mais</span></button>
         </nav>
 
         {gaveta && <div className="aa-scrim" onClick={() => setGaveta(null)} />}
@@ -718,32 +717,43 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
               : <button className="aa-conv-todas" onClick={() => setConfirmando("todas")}><Trash2 size={16} /> Excluir todas as conversas</button>)}
           </aside>
         )}
-        {gaveta === "menu" && (
-          <aside className="aa-drawer" aria-label="Menu">
-            <h3>{user?.name ? user.name.split(" ")[0] : "Menu"}</h3>
-            <button className="aa-nav" onClick={() => { nova(); setVista("chat"); }}><SquarePlus size={22} /> Nova conversa</button>
-            <button className="aa-nav" onClick={() => setGaveta("conversas")}><MessageCircle size={22} /> Conversas</button>
-            <button className="aa-nav" onClick={() => { setVista("checklist"); setGaveta(null); }}><SquareCheckBig size={22} /> Checklist</button>
-            <button className="aa-nav" onClick={() => { setVista("ideias"); setGaveta(null); }}><Lightbulb size={22} /> Ideias</button>
-            <button className="aa-nav" onClick={() => { setVista("feed"); setGaveta(null); }}><TELAS.feed.icone size={22} /> Feed</button>
-            <button className="aa-nav" onClick={() => { setVista("proximos"); setGaveta(null); }}><TELAS.proximos.icone size={22} /> Próximos</button>
-            <button className="aa-nav" onClick={() => { setVista("aprovacoes"); setGaveta(null); }}><TELAS.aprovacoes.icone size={22} /> Aprovações</button>
-            <button className="aa-nav" onClick={() => { setVista("biblioteca"); setGaveta(null); }}><TELAS.biblioteca.icone size={22} /> Biblioteca</button>
-            <button className="aa-nav" onClick={() => { setVista("metas"); setGaveta(null); }}><TELAS.metas.icone size={22} /> Metas</button>
-            <button className="aa-nav" onClick={() => { setVista("relatorios"); setGaveta(null); }}><TELAS.relatorios.icone size={22} /> Relatórios</button>
-            <button className="aa-nav" onClick={() => { setVista("espacos"); setGaveta(null); }}><TELAS.espacos.icone size={22} /> Espaços</button>
-            <button className="aa-nav" onClick={() => { setVista("conectores"); setGaveta(null); }}><TELAS.conectores.icone size={22} /> Conectores</button>
-            <button className="aa-nav" onClick={() => { setVista("canais"); setGaveta(null); }}><TELAS.canais.icone size={22} /> Canais</button>
-            {perfil.isAdmin && <button className="aa-nav" onClick={() => { setVista("atividade"); setGaveta(null); }}><TELAS.atividade.icone size={22} /> Atividade</button>}
-            <button className="aa-nav" onClick={() => ir("/app/crm/pipeline")}><ClipboardList size={22} /> Central de Vendas</button>
-            <button className="aa-nav" onClick={() => ir("/app/agenda/reunioes")}><Clock size={22} /> Reuniões</button>
-            <button className="aa-nav" onClick={() => ir("/app/dashboard")}><LayoutGrid size={22} /> SPY completo</button>
-            <button className="aa-nav" onClick={() => { setGaveta(null); setPersonalizar(true); }}><Palette size={22} /> Personalizar</button>
-            <button className="aa-nav" onClick={convidar}><Gift size={22} /> Convidar</button>
-            <button className="aa-nav" onClick={instalarApp}><Download size={22} /> Instalar o app</button>
-            <button className="aa-nav" onClick={onSair}><LogOut size={22} /> Sair da conta</button>
-          </aside>
-        )}
+        {gaveta === "menu" && (() => {
+          const abrir = (v: Vista) => () => { setVista(v); setGaveta(null); };
+          const blocos: { titulo: string; itens: { nome: string; Icone: any; ao: () => void; on?: boolean }[] }[] = [
+            { titulo: "Acompanhar", itens: [
+              ...(["proximos", "metas", "aprovacoes", "biblioteca", "relatorios", "espacos", "conectores", "canais", ...(perfil.isAdmin ? ["atividade"] : [])] as Acompanhar[]).map((k) => ({ nome: TELAS[k].nome, Icone: TELAS[k].icone, ao: abrir(k), on: vista === k })),
+            ] },
+            { titulo: "No SPY", itens: [
+              { nome: "Central de Vendas", Icone: ClipboardList, ao: () => ir("/app/crm/pipeline") },
+              { nome: "Reuniões", Icone: Clock, ao: () => ir("/app/agenda/reunioes") },
+              { nome: "SPY completo", Icone: LayoutGrid, ao: () => ir("/app/dashboard"), on: vista === "spy" },
+            ] },
+            { titulo: "Conversas", itens: [
+              { nome: "Nova conversa", Icone: SquarePlus, ao: () => { nova(); setVista("chat"); } },
+              { nome: "Anteriores", Icone: MessageCircle, ao: () => setGaveta("conversas") },
+            ] },
+            { titulo: "Conta", itens: [
+              { nome: "Aparência", Icone: Palette, ao: () => { setGaveta(null); setPersonalizar(true); } },
+              { nome: "Convidar", Icone: Gift, ao: convidar },
+              { nome: "Instalar app", Icone: Download, ao: instalarApp },
+              { nome: "Sair", Icone: LogOut, ao: onSair },
+            ] },
+          ];
+          return (
+            <aside className="aa-sheet" role="dialog" aria-label="Mais opções">
+              <span className="aa-sheet-alca" aria-hidden />
+              <div className="aa-sheet-topo"><strong>{user?.name ? user.name.split(" ")[0] : "Menu"}</strong><button onClick={() => setGaveta(null)} aria-label="Fechar"><X size={22} /></button></div>
+              {blocos.map((bl) => (
+                <section key={bl.titulo} className="aa-sheet-bloco">
+                  <h4>{bl.titulo}</h4>
+                  <div className="aa-sheet-grade">
+                    {bl.itens.map((it) => <button key={it.nome} className={it.on ? "on" : ""} onClick={it.ao}><span><it.Icone size={22} /></span>{it.nome}</button>)}
+                  </div>
+                </section>
+              ))}
+            </aside>
+          );
+        })()}
       </div>
 
       {chamando && (
