@@ -13,7 +13,7 @@ import Checklist from "./Checklist";
 import Ideias from "./Ideias";
 import SpyEmbed from "./SpyEmbed";
 import { ATALHOS_AURORA, primeiroNome, saudacaoDaAurora, trechosDaResposta } from "../lib/auroraChat";
-import { useAuroraVoice } from "../hooks/useAuroraVoice";
+import { useAuroraVoice, MENSAGEM_DE_ERRO_DE_VOZ, type ErroDeVoz } from "../hooks/useAuroraVoice";
 import { AuroraMascote, type MascoteModo } from "../components/AuroraMascote";
 
 import "../aurora-app.css";
@@ -236,7 +236,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
   // Saudação local (nunca enviada à Aurora) quando a conversa está vazia.
   useEffect(() => {
     const texto = saudacaoDaAurora(user?.name, nomeIA);
-    if (msgs.length === 0 && user) setMsgs([{ id: "saudacao", role: "aurora", text: texto, opcoes: ATALHOS_AURORA }]);
+    if (msgs.length === 0 && user) setMsgs([{ id: "saudacao", role: "aurora", text: texto }]);
     else if (msgs.length === 1 && msgs[0].id === "saudacao" && msgs[0].text !== texto) setMsgs([{ ...msgs[0], text: texto }]);
   }, [msgs.length, user, nomeIA]);
 
@@ -288,11 +288,25 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
     }
   }, [texto, onSair]);
 
+  const chamandoRef = useRef(false);
+  chamandoRef.current = chamando;
   const voice = useAuroraVoice((t) => enviar(t));
   const voiceRef = useRef(voice);
   voiceRef.current = voice;
 
-  const iniciarEscuta = () => voice.startPushToTalk(() => { setOuvindo(true); setParcial(""); }, () => { setOuvindo(false); setParcial(""); }, (t) => setParcial(t));
+  // volume do microfone em tempo real: vai direto para uma variável de CSS (sem redesenhar a tela 14 vezes por segundo)
+  const nivel = (n: number) => document.documentElement.style.setProperty("--nivel", n.toFixed(2));
+  const iniciarEscuta = () => voice.startPushToTalk(
+    () => { setOuvindo(true); setParcial(""); },
+    () => { setOuvindo(false); setParcial(""); nivel(0); },
+    (t) => setParcial(t),
+    (e: ErroDeVoz) => {
+      // na chamada, "não ouvi nada" é normal (a Aurora tenta de novo sozinha); os outros erros encerram a chamada
+      if (chamandoRef.current) { if (e === "silencio") return; setChamando(false); }
+      toast.info(MENSAGEM_DE_ERRO_DE_VOZ[e]);
+    },
+    nivel,
+  );
   const alternarMic = () => {
     if (ouvindo) { voice.stopPushToTalk(); return; }
     if (!voice.isVoiceInputSupported()) { toast.info("Este navegador não tem reconhecimento de voz. Digite a mensagem."); return; }
@@ -497,9 +511,6 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
                 <div className="aa-orb"><Avatar modo={modo} tamanho={300} /></div>
                 <h1>Olá{primeiroNome(user?.name) ? `, ${primeiroNome(user?.name)}` : ""}</h1>
                 <p>Sou a {nomeIA}. Como posso ajudar?</p>
-                <div className="aa-chips">
-                  {ATALHOS_AURORA.map((o) => <button key={o} className="aa-opt" onClick={() => enviar(o)}>{o}</button>)}
-                </div>
               </div>
             )}
             {msgs.filter((m) => !vazio).map((m, i, lista) => {
@@ -550,7 +561,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
               ? <button className="aa-ibtn send" aria-label="Enviar" onClick={() => enviar()}><ArrowUp size={24} /></button>
               : <button className={`aa-ibtn${ouvindo ? " rec" : ""}`} aria-label="Falar" onClick={alternarMic}><Mic size={24} /></button>}
           </div>
-          <div className="aa-hint">{ouvindo ? "Estou ouvindo… fale agora" : ""}</div>
+          <div className="aa-hint">{ouvindo ? (<><span className="aa-medidor" aria-hidden><i /><i /><i /><i /><i /></span>{parcial ? "Transcrevendo… toque no microfone para enviar" : "Estou ouvindo… fale agora"}</>) : ""}</div>
         </div>
 
         </>}

@@ -776,3 +776,11 @@ canvas.am-cv { position: absolute; top: 0; max-width: none; height: 100%; }
   .aa-mtop-nome { margin-top: -12px; height: 28px; padding: 0 14px; font-size: 14px; }
   .aa-mtop-mini .aa-mtop-pill { height: 38px; }
 }
+
+/* v22: medidor do microfone (--nivel de 0 a 1 vem do volume real captado) */
+.aa-ibtn.rec { box-shadow: 0 0 0 calc(3px + var(--nivel, 0) * 16px) color-mix(in srgb, var(--aa-accent, #8b5cf6) 38%, transparent); transition: box-shadow .08s linear; }
+.aa-medidor { display: inline-flex; align-items: center; gap: 3px; height: 16px; margin-right: 10px; vertical-align: middle; }
+.aa-medidor i { width: 3px; border-radius: 2px; background: var(--aa-accent, #8b5cf6); height: calc(4px + var(--nivel, 0) * 12px); transition: height .08s linear; }
+.aa-medidor i:nth-child(2), .aa-medidor i:nth-child(4) { height: calc(4px + var(--nivel, 0) * 16px); }
+.aa-medidor i:nth-child(3) { height: calc(4px + var(--nivel, 0) * 20px); }
+.aa-call-orb { filter: drop-shadow(0 0 calc(var(--nivel, 0) * 34px) color-mix(in srgb, var(--aa-accent, #8b5cf6) 70%, transparent)); }
