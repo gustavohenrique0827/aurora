@@ -61,7 +61,7 @@ export default function Aurora2({ perfil, tasks, recarregar, onSair }: { perfil:
       const h = Math.max(screen.height, screen.width);
       const falta = st && innerHeight > innerWidth && h - innerHeight >= 20 && h - innerHeight <= 90;
       document.documentElement.style.setProperty("--a2h", falta ? `${h}px` : "auto");
-      document.documentElement.style.setProperty("--a2x", falta ? "44px" : "0px");
+      document.documentElement.style.setProperty("--a2x", falta ? "60px" : "0px");
     };
     aj(); addEventListener("resize", aj); addEventListener("orientationchange", aj);
     return () => { removeEventListener("resize", aj); removeEventListener("orientationchange", aj); document.documentElement.style.removeProperty("--a2h"); document.documentElement.style.removeProperty("--a2x"); };
