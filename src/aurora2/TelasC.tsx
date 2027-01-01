@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, TrendingUp, Clock, Sparkles, Bell, Plus, ShieldCheck, ArrowRight, Workflow, Bot, MessageSquare, Calendar, Users, RefreshCw } from "lucide-react";
 import { useA2 } from "./ctx";
-import { Botao, Caixa, Filtros, Linha, Rotulo, Toggle, Topo, Vazio, ic, compacto } from "./ui";
+import { Botao, Caixa, Erro, Esqueleto, Filtros, Linha, Rotulo, Toggle, Topo, Vazio, ic, compacto } from "./ui";
 import { CapivaraPequena } from "./Capivara";
 import { marcarTarefa, criarTarefa } from "../lib/dados";
 import { diaSemanaMes, dia, hora } from "../lib/tempo";
@@ -36,7 +36,7 @@ export function Radar() {
       <div className="a2-body">
         <p className="a2-muted" style={{ margin: "-4px 0 0" }}>O que a Aurora encontrou no SPY sem você pedir.</p>
         <Filtros<Cat> itens={[{ id: "oportunidades", nome: "Oportunidades" }, { id: "riscos", nome: "Riscos" }, { id: "pendencias", nome: "Pendências" }, { id: "recomendacoes", nome: "Recomendações" }]} valor={f} mudar={setF} />
-        {l.length === 0 ? <Vazio titulo="Radar limpo" texto={a.dados.carregado ? "Nada a sinalizar nesta categoria agora." : "Olhando o seu SPY…"} estado="assistente" />
+        {!a.dados.carregado ? <Esqueleto /> : l.length === 0 ? <Vazio titulo="Radar limpo" texto="Nada a sinalizar nesta categoria agora. Peça à Aurora para olhar o SPY." estado="assistente" acao={<Botao pequeno onClick={() => a.enviarNova("Procure oportunidades no SPY agora")}>Pedir à Aurora</Botao>} />
           : l.map((i) => <Linha key={i.id} icone={ICONE[i.cat]} t1={i.titulo} t2={i.texto.split("\n")[0]} onClick={() => (i.aprov ? a.abrirAprovacao(i.aprov) : a.ir("oportunidade", i))} />)}
       </div>
     </>
@@ -83,11 +83,12 @@ export function Analises() {
       <Topo titulo="Análises" />
       <div className="a2-body">
         <Filtros<F> itens={[{ id: "geral", nome: "Visão geral" }, { id: "vendas", nome: "Vendas" }, { id: "leads", nome: "Leads" }, { id: "conversao", nome: "Conversão" }]} valor={f} mudar={setF} />
-        {!r ? <Vazio titulo="Sem dados ainda" texto={a.dados.carregado ? "Não consegui ler os números do SPY agora." : "Carregando os números do SPY…"} estado="analisando" /> : <>
+        {!a.dados.carregado ? <Esqueleto n={3} /> : !r ? <Erro texto="Não consegui ler os números do SPY agora." de_novo={a.recarregarDados} /> : <>
           {(f === "geral" || f === "vendas") && r.financeiro && <div className="a2-card"><span className="a2-note">Resultados do mês</span><div className="a2-big">{compacto(r.financeiro.receitaMes)}</div>
             {barras.length > 0 && <div className="a2-bars">{barras.map((x, i) => <div key={i}><i style={{ height: `${(x.v / m) * 100}%`, opacity: i === barras.length - 1 ? 1 : 0.35 }} /></div>)}</div>}
             {barras.length > 0 && <span className="a2-note">Barras: % da meta de cada item do mês.</span>}</div>}
           {(f === "geral" || f === "leads") && r.pipeline && <div className="a2-kpis"><div className="a2-kpi"><span>Leads ativos</span><b>{r.pipeline.ativos}</b></div><div className="a2-kpi"><span>Quentes</span><b>{r.pipeline.quentes}</b></div><div className="a2-kpi"><span>Pipeline</span><b>{compacto(r.pipeline.valorAberto)}</b></div></div>}
+          <span className="a2-note" style={{ fontSize: 12 }}>Fonte: SPY CRM · mês atual</span>
           {f === "conversao" && <div className="a2-card"><span className="a2-note">A taxa de conversão ainda não vem do SPY para esta tela. Pergunte à Aurora para ela calcular com os leads ganhos.</span></div>}
           {f === "geral" && leitura && <div className="a2-card" style={{ flexDirection: "row", gap: 10 }}><CapivaraPequena estado="analisando" tamanho={32} /><span style={{ fontSize: 14 }}>{leitura}</span></div>}
         </>}

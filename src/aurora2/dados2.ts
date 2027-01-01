@@ -51,3 +51,10 @@ export async function perguntarAurora(message: string): Promise<{ texto: string;
   if (!r.ok || d.error) throw new Error(d.error ?? "A Aurora está indisponível agora.");
   return { texto: d.output ?? "", blocos: Array.isArray(d.blocks) ? d.blocks : undefined, audio: d.audioBase64 };
 }
+
+/** Esquecer um item da memória: só apaga o item (desativa), depois de confirmação na tela. */
+export async function esquecerMemoria(id: string): Promise<string | null> {
+  if (!supabase) return "Sem conexão com o SPY.";
+  const { error } = await supabase.from("aurora_learnings").update({ active: false }).eq("id", id);
+  return error ? "Você não tem permissão para apagar este item." : null;
+}

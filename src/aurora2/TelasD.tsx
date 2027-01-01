@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Building2, Bot, Check, Library, Workflow, Link2, Brain, Gauge, Users, Sun, MessageSquare, Calendar, Mail, Folder, LayoutGrid, UserRound, ChevronRight, Plus, Zap, Target, ChartColumn, RefreshCw, TrendingUp, Radar as R } from "lucide-react";
+import { Building2, Bot, Check, Library, Workflow, Link2, Brain, Gauge, Users, Sun, MessageSquare, Calendar, Mail, Folder, LayoutGrid, UserRound, ChevronRight, Plus, Trash2, Zap, Target, ChartColumn, RefreshCw, TrendingUp, Radar as R } from "lucide-react";
 import { useA2 } from "./ctx";
 import { ASSUNTOS } from "./Aurora2";
+import { esquecerMemoria } from "./dados2";
 import { Botao, Filtros, Linha, Topo, Vazio, ic, Rotulo, real } from "./ui";
 import { diaSemanaMes } from "../lib/tempo";
 
@@ -76,7 +77,7 @@ export function Memoria() {
       <div className="a2-body">
         <Filtros<N> itens={(["Tudo", "Pessoal", "Empresarial", "Projetos"] as N[]).map((x) => ({ id: x, nome: x }))} valor={n} mudar={setN} />
         {l.length === 0 ? <Vazio titulo="Nada guardado aqui" texto="Quando eu aprender algo útil neste nível, aparece aqui com a origem." estado="assistente" />
-          : l.map((m) => <Linha key={m.id} icone={Brain} t1={m.content} t2={m.is_platform_wide ? "Origem: padrão da Aurora" : "Origem: aprendido com a sua empresa"} tag={ROT[nivel(m.category)]} onClick={() => a.enviarNova(`Quero corrigir ou esquecer esta memória: ${m.content}`)} />)}
+          : l.map((m) => <Linha key={m.id} icone={Brain} t1={m.content} t2={m.is_platform_wide ? "Origem: padrão da Aurora" : "Origem: aprendido com a sua empresa"} tag={ROT[nivel(m.category)]} onClick={() => a.enviarNova(`Quero corrigir esta memória: ${m.content}`)} fim={<button className="a2-ib" aria-label="Esquecer este item" onClick={async (e) => { e.stopPropagation(); if (!confirm(`Esquecer este item?\n\n${m.content}`)) return; const er = await esquecerMemoria(m.id); a.aviso(er ?? "Pronto, esqueci esse item."); if (!er) a.recarregarDados(); }}>{ic(Trash2, 20)}</button>} />)}
         <p className="a2-note">Cada item mostra de onde veio: conversa no app, WhatsApp ou SPY. Você pode corrigir e excluir.</p>
       </div>
       <div className="a2-form"><Botao onClick={() => a.enviarNova("Quero editar o que você lembra da minha empresa")}>Editar memórias {ic(Plus, 18)}</Botao></div>

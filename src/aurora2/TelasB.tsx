@@ -13,7 +13,7 @@ const mil = (n: number) => `${(n / 1000).toLocaleString("pt-BR", { maximumFracti
 export function BlocoView({ b }: { b: Bloco }) {
   const a = useA2(); const d = a.dados;
   switch (b.k) {
-    case "kpis": return <div className="a2-card"><span>Aqui estão os números do seu SPY:</span>{b.itens.map((i) => { const I = iconeKpi(i.l); return <div key={i.l} style={{ display: "flex", alignItems: "center", gap: 12, borderTop: "1px solid var(--line)", paddingTop: 10 }}><span style={{ color: "var(--ink)" }}>{ic(I)}</span><span style={{ flex: 1 }}><span className="a2-note" style={{ display: "block" }}>{i.l}</span><b style={{ font: "700 18px Sora" }}>{i.v}</b></span></div>; })}</div>;
+    case "kpis": return <div className="a2-card"><span>Aqui estão os números do seu SPY:</span>{b.itens.map((i) => { const I = iconeKpi(i.l); return <div key={i.l} style={{ display: "flex", alignItems: "center", gap: 12, borderTop: "1px solid var(--line)", paddingTop: 10 }}><span style={{ color: "var(--ink)" }}>{ic(I)}</span><span style={{ flex: 1 }}><span className="a2-note" style={{ display: "block" }}>{i.l}</span><b style={{ font: "700 18px Sora" }}>{i.v}</b></span></div>; })}<span className="a2-note" style={{ fontSize: 12 }}>Fonte: SPY CRM · mês atual</span></div>;
     case "grafico": { const m = Math.max(1, ...b.barras.map((x) => x.v)); return <div className="a2-card"><h3>{b.titulo}</h3><div className="a2-bars">{b.barras.map((x) => <div key={x.n}><i style={{ height: `${(x.v / m) * 100}%` }} />{x.n}</div>)}</div></div>; }
     case "acoes": return <div className="a2-chips" style={{ flexWrap: "wrap" }}>{b.itens.map((i) => <button key={i.nome} className="a2-chip sg" onClick={() => a.fazer(i)}>{i.nome}</button>)}</div>;
     case "chips": return <div className="a2-chips" style={{ flexWrap: "wrap" }}>{b.itens.map((i) => <button key={i} className="a2-chip sg" onClick={() => (i === "Mudar tema" ? a.mudarTema(a.tema === "claro" ? "escuro" : "claro") : a.enviar(i))}>{i === "Mudar tema" ? `Mudar para tema ${a.tema === "claro" ? "escuro" : "claro"}` : i}</button>)}</div>;
@@ -76,7 +76,7 @@ export function ConversaTela() {
   const sub = a.ocupado ? "Trabalhando no seu pedido" : /configura|alerta|conex|mem[oó]ria|uso/i.test(a.conv.titulo) ? "Configurações pelo chat" : "Inteligência Comercial";
   return (
     <>
-      <TopoChat sub={sub} voltar={a.voltar} sino={() => a.aba("radar")} />
+      <TopoChat estado={a.ocupado ? "analisando" : "assistente"} sub={sub} voltar={a.voltar} sino={() => a.aba("radar")} />
       <div className="a2-chat" role="log" aria-live="polite">
         {a.conv.msgs.length === 0 && <div className="a2-msg"><div className="a2-av"><CapivaraPequena tamanho={32} /></div><div className="a2-ab"><div className="bub">Oi! Me conte o que você quer ver ou fazer. Eu busco no seu SPY e, se for enviar algo, peço a sua aprovação antes.</div></div></div>}
         {a.conv.msgs.map((m) => <Bolha key={m.id} m={m} />)}

@@ -66,11 +66,11 @@ export const real = (n: number) => n.toLocaleString("pt-BR", { style: "currency"
 export const compacto = (n: number) => (Math.abs(n) >= 1e6 ? `R$ ${(n / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi` : Math.abs(n) >= 1e4 ? `R$ ${Math.round(n / 1e3)} mil` : real(n));
 
 /** Cabeçalho das telas de conversa: voltar, capivara pequena, nome, estado e sino. */
-export function TopoChat({ sub, voltar, sino }: { sub: string; voltar?: () => void; sino?: () => void }) {
+export function TopoChat({ sub, voltar, sino, estado }: { sub: string; voltar?: () => void; sino?: () => void; estado?: Estado }) {
   return (
     <div className="a2-top">
       {voltar && <button className="a2-ib" onClick={voltar} aria-label="Voltar">{ic(ArrowLeft)}</button>}
-      <span className="av"><CapivaraPequena tamanho={40} /></span>
+      <span className="av"><CapivaraPequena estado={estado} tamanho={40} /></span>
       <div className="tt"><b>Aurora</b><span>{sub}</span></div>
       <button className="a2-ib" aria-label="Avisos" onClick={sino}>{ic(Bell, 20)}</button>
     </div>
@@ -79,3 +79,5 @@ export function TopoChat({ sub, voltar, sino }: { sub: string; voltar?: () => vo
 export const Radio = ({ on }: { on: boolean }) => <span className={`a2-rad${on ? " on" : ""}`} aria-hidden />;
 export const Caixa = ({ on }: { on: boolean }) => <span className={`a2-cb${on ? " on" : ""}`} aria-hidden>{on && ic(Check, 16)}</span>;
 export const Rotulo = ({ children }: { children: ReactNode }) => <div className="a2-lbl">{children}</div>;
+export const Esqueleto = ({ n = 3 }: { n?: number }) => <>{Array.from({ length: n }, (_, i) => <div key={i} className="a2-sk" aria-hidden />)}</>;
+export const Erro = ({ texto, de_novo }: { texto: string; de_novo: () => void }) => <Vazio titulo="Algo falhou" texto={texto} estado="alerta" acao={<Botao pequeno onClick={de_novo}>Tentar de novo</Botao>} />;

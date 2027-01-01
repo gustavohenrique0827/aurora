@@ -178,3 +178,11 @@ html:has(.a2), html:has(.a2) body { background: #150424; }
 html[data-tema="claro"]:has(.a2), html[data-tema="claro"]:has(.a2) body { background: #FBF9FF; }
 .a2 { height: 100vh; height: 100dvh; inset: auto; top: 0; left: 0; right: 0; }
 .a2-nav { padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+
+.a2-sk { flex: none; height: 64px; border-radius: 18px; background: linear-gradient(90deg, var(--card), var(--chip), var(--card)); background-size: 200% 100%; animation: a2s 1.4s ease-in-out infinite; }
+@keyframes a2s { to { background-position: -200% 0; } }
+.a2-banner { background: var(--chip); color: var(--warn); border-bottom: 1px solid var(--line); padding: calc(8px + env(safe-area-inset-top)) 16px 8px; font-size: 13px; font-weight: 600; }
+.a2-banner button { color: var(--ink); text-decoration: underline; min-height: 44px; font-weight: 600; }
+/* alvos de toque de pelo menos 44px, sem mudar o desenho */
+.a2-sw, button.a2-tag { position: relative; }
+.a2-sw::before, button.a2-tag::before { content: ""; position: absolute; inset: -8px -4px; }

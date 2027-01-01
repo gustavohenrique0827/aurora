@@ -48,6 +48,8 @@ export default function Aurora2({ perfil, tasks, recarregar, onSair }: { perfil:
   const [toast, setToast] = useState<string | null>(null);
   const [cfg, setCfg] = useState<Cfg>(() => ({ alertaRisco: true, resumoDiario: true, repescagem: false, aprovacaoObrigatoria: true, ...ler(`a2_cfg_${uid}`, {}), }));
   const [apro, setApro] = useState<{ id: string; d: any } | null>(null);
+  const [online, setOnline] = useState(typeof navigator === "undefined" || navigator.onLine);
+  useEffect(() => { const f = () => setOnline(navigator.onLine); window.addEventListener("online", f); window.addEventListener("offline", f); return () => { window.removeEventListener("online", f); window.removeEventListener("offline", f); }; }, []);
   const toastT = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const aviso = useCallback((m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(null), 3500); }, []);
@@ -155,6 +157,8 @@ export default function Aurora2({ perfil, tasks, recarregar, onSair }: { perfil:
   return (
     <Ctx.Provider value={valor}>
       <div className="a2"><div className="a2-frame">
+        {!online && <div className="a2-banner" role="status">Sem conexão. O que já carregou continua aqui.</div>}
+        {online && !perfil.tenantId && T !== "splash" && <div className="a2-banner" role="status">SPY desconectado: respondo sem dados da sua empresa. <button onClick={() => ir("conectar")}>Conectar SPY CRM</button></div>}
         <div className="a2-screen" key={T + (T === "conversa" ? conv.id : "")}>
           {T === "splash" && <Splash fim={() => ir("perfil")} />}
           {T === "perfil" && <PerfilTela />}
