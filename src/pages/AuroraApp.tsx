@@ -277,11 +277,11 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
   };
   const nomeSpy = primeiroNome(perfil.nome);
   const proximaEtapa = (de: Etapa | null): Etapa | null => ORDEM[(de ? ORDEM.indexOf(de) : -1) + 1] ?? null;
-  const perguntar = (e: Etapa, antes?: string) => { etapaRef.current = e; const q = pergunta(e, nomeSpy); falarLocal(null, `${antes ? `${antes} ` : ""}${q.texto}`, q.opcoes); };
+  const perguntar = (e: Etapa, antes?: string) => { etapaRef.current = e; const q = pergunta(e, nomeSpy, prefsRef.current.nome.trim() || "Aurora"); falarLocal(null, `${antes ? `${antes} ` : ""}${q.texto}`, q.opcoes); };
   const encerrarBoasVindas = (pulou: boolean) => { etapaRef.current = null; mudar({ onboarding: "feito" }); falarLocal(null, fechamento(prefsRef.current, pulou)); };
   const comecarBoasVindas = (manual = false) => {
     etapaRef.current = "chamar";
-    const q = pergunta("chamar", nomeSpy);
+    const q = pergunta("chamar", nomeSpy, nomeIA);
     setMsgs([{ id: novoId(), role: "aurora", text: `${boasVindas(manual ? "" : nomeSpy, nomeIA)} ${q.texto}`, opcoes: q.opcoes, novo: true, local: true }]);
   };
   const configRef = useRef<(t: string) => boolean>(() => false);
@@ -291,16 +291,18 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
     if (e) {
       const r = responder(e, t, prefsRef.current);
       if (r.tipo === "desvio") { etapaRef.current = null; mudar({ onboarding: "feito" }); return false; }   // a pessoa perguntou outra coisa
-      if (r.tipo === "repetir") { falarLocal(t, r.dica, pergunta(e, nomeSpy).opcoes); return true; }
+      if (r.tipo === "repetir") { falarLocal(t, r.dica, pergunta(e, nomeSpy, prefsRef.current.nome.trim() || "Aurora").opcoes); return true; }
       if (r.tipo === "pular") {
         const prox = proximaEtapa(e);
+        if (!ORDEM.includes(e)) { setMsgs((p) => [...p.filter((m) => m.id !== "saudacao"), { id: novoId(), role: "user", text: t }]); etapaRef.current = null; falarLocal(null, "Tudo bem, mantenho o fuso do seu aparelho."); return true; }
         if (e === "chamar" || !prox) { setMsgs((p) => [...p.filter((m) => m.id !== "saudacao"), { id: novoId(), role: "user", text: t }]); encerrarBoasVindas(true); return true; }
         setMsgs((p) => [...p.filter((m) => m.id !== "saudacao"), { id: novoId(), role: "user", text: t }]); perguntar(prox, "Tudo bem, mantenho como está."); return true;
       }
       aplicarMudancas(r.mudancas);
       const prox = proximaEtapa(e);
       setMsgs((p) => [...p.filter((m) => m.id !== "saudacao"), { id: novoId(), role: "user", text: t }]);
-      if (prox) perguntar(prox, r.eco); else { etapaRef.current = null; mudar({ onboarding: "feito" }); falarLocal(null, `${r.eco} ${fechamento({ ...prefsRef.current, ...r.mudancas }, false)}`); }
+      if (!ORDEM.includes(e)) { etapaRef.current = null; falarLocal(null, `${r.eco} Se precisar ajustar de novo, é só pedir.`); }
+      else if (prox) perguntar(prox, r.eco); else { etapaRef.current = null; mudar({ onboarding: "feito" }); falarLocal(null, `${r.eco} ${fechamento({ ...prefsRef.current, ...r.mudancas }, false)}`); }
       return true;
     }
     // 2) "Desfazer" e frases de configuração a qualquer momento
@@ -316,6 +318,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
     if (c.acao === "reiniciar") { setMsgs((p) => [...p.filter((m) => m.id !== "saudacao"), { id: novoId(), role: "user", text: t }]); perguntar("chamar", "Vamos lá."); return true; }
     if (c.mudancas) aplicarMudancas(c.mudancas);
     falarLocal(t, c.texto, c.opcoes);
+    if (c.proxima) etapaRef.current = c.proxima;
     return true;
   };
   // primeira abertura: a Aurora puxa a conversa de configuração (só depois de saber se a pessoa já configurou em outro aparelho)

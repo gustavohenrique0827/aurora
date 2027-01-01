@@ -26,6 +26,23 @@ export const FUSOS: FusoInfo[] = [
   { id: "America/Porto_Velho", nome: "Porto Velho (RO)", apelidos: ["porto velho", "rondonia"] },
   { id: "America/Rio_Branco", nome: "Rio Branco (AC)", apelidos: ["rio branco", "acre"] },
   { id: "America/Noronha", nome: "Fernando de Noronha", apelidos: ["noronha"] },
+  // fora do Brasil (o app já usa o fuso do aparelho; estes servem para quem quer fixar outro)
+  { id: "Europe/Lisbon", nome: "Lisboa (Portugal)", apelidos: ["lisboa", "portugal", "porto"] },
+  { id: "Europe/London", nome: "Londres (Reino Unido)", apelidos: ["londres", "reino unido", "inglaterra"] },
+  { id: "Europe/Madrid", nome: "Madri (Espanha)", apelidos: ["madri", "madrid", "espanha", "barcelona"] },
+  { id: "Europe/Paris", nome: "Paris (França)", apelidos: ["paris", "franca"] },
+  { id: "Europe/Rome", nome: "Roma (Itália)", apelidos: ["roma", "italia", "milao"] },
+  { id: "Europe/Berlin", nome: "Berlim (Alemanha)", apelidos: ["berlim", "alemanha"] },
+  { id: "America/New_York", nome: "Nova York / Miami (EUA, costa leste)", apelidos: ["nova york", "new york", "miami", "orlando", "boston", "costa leste"] },
+  { id: "America/Chicago", nome: "Chicago / Texas (EUA, centro)", apelidos: ["chicago", "texas", "dallas", "houston"] },
+  { id: "America/Los_Angeles", nome: "Los Angeles (EUA, costa oeste)", apelidos: ["los angeles", "california", "sao francisco", "san francisco", "costa oeste"] },
+  { id: "America/Toronto", nome: "Toronto (Canadá)", apelidos: ["toronto", "canada"] },
+  { id: "America/Argentina/Buenos_Aires", nome: "Buenos Aires (Argentina)", apelidos: ["buenos aires", "argentina"] },
+  { id: "America/Asuncion", nome: "Assunção (Paraguai)", apelidos: ["assuncao", "paraguai", "ciudad del este"] },
+  { id: "America/Montevideo", nome: "Montevidéu (Uruguai)", apelidos: ["montevideu", "uruguai"] },
+  { id: "America/Santiago", nome: "Santiago (Chile)", apelidos: ["santiago", "chile"] },
+  { id: "Asia/Tokyo", nome: "Tóquio (Japão)", apelidos: ["toquio", "japao"] },
+  { id: "Asia/Dubai", nome: "Dubai (Emirados)", apelidos: ["dubai", "emirados"] },
 ];
 export const nomeDoFuso = (id: string) => FUSOS.find((f) => f.id === id)?.nome ?? id.replace(/_/g, " ").split("/").pop() ?? id;
 
@@ -55,6 +72,7 @@ export interface Resposta {
   opcoes?: string[];
   mudancas?: Partial<Prefs>;
   acao?: "desfazer" | "restaurar" | "reiniciar";
+  proxima?: Etapa;   // depois desta resposta a Aurora já faz esta pergunta (ex.: "moro fora do país" → em qual cidade?)
 }
 
 const VERBO = /\b(muda|mude|mudar|trocar|troca|troque|coloca|coloque|deixa|deixe|quero|usa|use|usar|altera|altere|define|defina|prefiro|gostaria|bota|bote)\b/;
@@ -82,6 +100,12 @@ export function comando(texto: string, p: Prefs): Resposta | null {
     const nome = nomeLimpo(o.slice(ini, ini + m[1].length), 20);
     if (nome) return { texto: `Combinado! A partir de agora eu te chamo de ${nome}.`, mudancas: { chamar: nome }, opcoes: DESFAZER };
   }
+  // o que a pessoa faz
+  m = nl.match(/^(?:eu\s+)?(?:trabalho\s+(?:com|como|em)|sou|minha funcao e|atuo\s+(?:com|como|em))\s+(.+)$/);
+  if (m && m[1].split(" ").length <= 5 && !/\d/.test(m[1])) {
+    const ini = nl.length - m[1].length; const f = nomeLimpo(o.slice(ini, ini + m[1].length), 40);
+    if (f) return { texto: `Anotado: você trabalha com ${f}.`, mudancas: { funcao: f }, opcoes: DESFAZER };
+  }
   // nome da própria assistente
   m = nl.match(/^(?:(?:a partir de agora|agora)\s+)?(?:seu nome (?:agora )?(?:e|sera|vai ser)|(?:voce|vc) (?:agora )?(?:se chama|vai se chamar|e a)|(?:vou|vamos|quero|quer) te chamar de|te chamo de|(?:muda|mude|troca|troque|altera|altere) (?:o )?seu nome (?:para|pra))\s+(.+)$/);
   if (m) {
@@ -105,6 +129,10 @@ export function comando(texto: string, p: Prefs): Resposta | null {
     if (/\b(escuro|noturno|dark)\b/.test(n)) return { texto: "Pronto, modo escuro ligado.", mudancas: { tema: "escuro" }, opcoes: DESFAZER };
     if (/\b(claro|branco|light)\b/.test(n) && !/\b(roxo|azul|rosa|verde|laranja)\b/.test(n)) return { texto: "Pronto, modo claro ligado.", mudancas: { tema: "claro" }, opcoes: DESFAZER };
     if (/\bautomatic[oa]\b|\b(do|de)\s+(aparelho|celular|sistema)\b/.test(n) && /\b(modo|tema|aparencia)\b/.test(n)) return { texto: "Certo! A aparência agora acompanha o seu aparelho: clara de dia, escura à noite, se ele estiver assim.", mudancas: { tema: "auto" }, opcoes: DESFAZER };
+  }
+  // mora fora do país: só então perguntamos o fuso
+  if (/\b(moro|estou|to|vivo|resido|fico|mudei|mudando)\b/.test(n) && /\b(fora do (pais|brasil)|exterior|outro pais|gringa)\b/.test(n)) {
+    return { texto: "Entendi! Em qual cidade ou país você está? Assim ajusto as datas e horários para o seu relógio.", proxima: "fuso", opcoes: ["Lisboa", "Nova York", "Londres", "Usar o do meu aparelho", PULAR] };
   }
   // fuso
   if (/\b(fuso|horario|hora)\b.*\b(aparelho|celular|computador|dispositivo|automatico)\b/.test(n)) {
@@ -143,7 +171,7 @@ export function resumo(p: Prefs): string {
   return [
     "Suas configurações agora:",
     `• Eu me chamo ${p.nome}${p.subtitulo ? ` (${p.subtitulo})` : ""}`,
-    `• Eu te chamo de ${p.chamar || "(ainda não escolhido)"}`,
+    `• Eu te chamo de ${p.chamar || "(ainda não escolhido)"}${p.funcao ? `, e você trabalha com ${p.funcao}` : ""}`,
     `• Cor: ${nomeDaCor(p.cor)}, aparência ${p.tema === "auto" ? "automática (do aparelho)" : p.tema === "claro" ? "clara" : "escura"}`,
     `• Fuso: ${nomeDoFuso(p.fuso)}, horário ${p.hora24 ? "24 horas" : "12 horas"}`,
     `• Listas: ${p.densidade === "compacto" ? "compactas" : "confortáveis"}`,
@@ -166,19 +194,22 @@ export function ajuda(): string {
 }
 
 // ── conversa de boas-vindas ──
-export type Etapa = "chamar" | "cor" | "tema" | "fuso" | "hora" | "densidade" | "tela";
-export const ORDEM: Etapa[] = ["chamar", "cor", "tema", "fuso", "hora", "densidade", "tela"];
+export type Etapa = "chamar" | "funcao" | "nomeia" | "cor" | "tema" | "fuso" | "tela";
+export const ORDEM: Etapa[] = ["chamar", "funcao", "nomeia", "cor", "tema", "tela"];
 export const PULAR = "Pular por agora";
 
-export function pergunta(e: Etapa, primeiroNomeSpy: string): { texto: string; opcoes: string[] } {
+const FUNCOES = ["Vendas", "Gestão da equipe", "Dono(a) da empresa", "Marketing", "Financeiro"];
+export function pergunta(e: Etapa, primeiroNomeSpy: string, nomeIA = "Aurora"): { texto: string; opcoes: string[] } {
+  const i = ORDEM.indexOf(e);
+  const passo = i >= 0 ? `Passo ${i + 1} de ${ORDEM.length} · ` : "";
   switch (e) {
-    case "chamar": return { texto: "Como você quer que eu te chame?", opcoes: [...(primeiroNomeSpy ? [primeiroNomeSpy] : []), PULAR] };
-    case "cor": return { texto: "Qual cor você prefere para o app? Já aplico para você ver.", opcoes: [...CORES.map((c) => c.nome), PULAR] };
-    case "tema": return { texto: "Prefere o app claro, escuro ou que acompanhe o seu aparelho?", opcoes: ["Escuro", "Claro", "Automático", PULAR] };
-    case "fuso": return { texto: "Em que fuso horário você está? Assim as datas e horas das tarefas e reuniões ficam certas.", opcoes: ["Brasília", "Manaus", "Cuiabá", "Campo Grande", "Fortaleza", "Recife", "Salvador", "Rio Branco", "Usar o do meu aparelho", PULAR] };
-    case "hora": return { texto: "Prefere ver os horários em 24 horas (14:30) ou em 12 horas (02:30 PM)?", opcoes: ["24 horas", "12 horas", PULAR] };
-    case "densidade": return { texto: "Como prefere as listas do Checklist e das Ideias?", opcoes: ["Confortável", "Compacto", PULAR] };
-    case "tela": return { texto: "Quando abrir o app, o que quer ver primeiro?", opcoes: ["Conversa", "Checklist", "Ideias", PULAR] };
+    case "chamar": return { texto: `${passo}Como você quer que eu te chame?`, opcoes: [...(primeiroNomeSpy ? [primeiroNomeSpy] : []), PULAR] };
+    case "funcao": return { texto: `${passo}O que você faz no dia a dia? Assim eu falo a sua língua e guardo isso no seu perfil.`, opcoes: [...FUNCOES, PULAR] };
+    case "nomeia": return { texto: `${passo}E como você quer me chamar? Posso continuar ${nomeIA} ou ter o nome que você preferir.`, opcoes: [`Manter ${nomeIA}`, PULAR] };
+    case "cor": return { texto: `${passo}Qual cor você prefere para o app? Já aplico para você ver.`, opcoes: [...CORES.map((c) => c.nome), PULAR] };
+    case "tema": return { texto: `${passo}Prefere o app claro, escuro ou que acompanhe o seu aparelho?`, opcoes: ["Escuro", "Claro", "Automático", PULAR] };
+    case "tela": return { texto: `${passo}Quando abrir o app, o que quer ver primeiro?`, opcoes: ["Conversa", "Checklist", "Ideias", PULAR] };
+    case "fuso": return { texto: "Em qual cidade ou país você está?", opcoes: ["Lisboa", "Nova York", "Londres", "Usar o do meu aparelho", PULAR] };
   }
 }
 
@@ -220,15 +251,18 @@ export function responder(e: Etapa, texto: string, p: Prefs): ResultadoEtapa {
       if (f) return { tipo: "ok", mudancas: { fuso: f.id }, eco: `Horário de ${f.nome}.` };
       return longo ? { tipo: "desvio" } : { tipo: "repetir", dica: "Não reconheci essa cidade. Toque em uma das opções, diga sua capital ou escolha \"Usar o do meu aparelho\"." };
     }
-    case "hora": {
-      const m = nl.match(/\b(24|12)\b/);
-      if (m) return { tipo: "ok", mudancas: { hora24: m[1] === "24" }, eco: m[1] === "24" ? "Horários em 24 horas." : "Horários em 12 horas." };
-      return longo ? { tipo: "desvio" } : { tipo: "repetir", dica: "Escolha 24 horas ou 12 horas." };
+    case "funcao": {
+      if (o.length > 60 || nl.split(" ").length > 6 || o.includes("?")) return { tipo: "desvio" };
+      const m = nl.match(/^(?:eu\s+)?(?:trabalho\s+(?:com|como|em)|sou|atuo\s+(?:com|como|em))\s+(.+)$/);
+      const f = nomeLimpo(m ? o.slice(nl.length - m[1].length, nl.length) : o, 40);
+      return f ? { tipo: "ok", mudancas: { funcao: f }, eco: `Anotado: ${f}.` } : { tipo: "repetir", dica: "Pode escolher uma das opções ou escrever em poucas palavras, por exemplo: vendas, marketing." };
     }
-    case "densidade": {
-      if (/compact|dens/.test(nl)) return { tipo: "ok", mudancas: { densidade: "compacto" }, eco: "Listas compactas." };
-      if (/confort|espac|normal/.test(nl)) return { tipo: "ok", mudancas: { densidade: "confortavel" }, eco: "Listas confortáveis." };
-      return longo ? { tipo: "desvio" } : { tipo: "repetir", dica: "Escolha confortável ou compacto." };
+    case "nomeia": {
+      if (/^(manter|manter a?\s?\w+|mantem|continua|pode continuar|fica assim|esta bom|ta bom|aurora)$/.test(nl) || /^manter /.test(nl)) return { tipo: "ok", mudancas: {}, eco: `Continuo sendo ${p.nome || "a Aurora"}.` };
+      if (o.length > 40 || nl.split(" ").length > 6 || o.includes("?")) return { tipo: "desvio" };
+      const m = nl.match(/^(?:pode ser|seu nome (?:e|sera)|te chamo de|quero te chamar de|vou te chamar de|(?:voce )?(?:se chama|vai se chamar))\s+(.+)$/);
+      const nome = nomeLimpo(m ? o.slice(nl.length - m[1].length, nl.length) : o, 14);
+      return nome ? { tipo: "ok", mudancas: { nome }, eco: `Adorei! Agora me chamo ${nome}.` } : { tipo: "repetir", dica: "Escolha um nome curto, de até 14 letras, ou toque em manter." };
     }
     case "tela": {
       if (/checklist|tarefa/.test(nl)) return { tipo: "ok", mudancas: { telaInicial: "checklist" }, eco: "Vou abrir no Checklist." };
@@ -240,7 +274,7 @@ export function responder(e: Etapa, texto: string, p: Prefs): ResultadoEtapa {
 }
 
 export const boasVindas = (nomeSpy: string, nomeIA: string) =>
-  `Oi${nomeSpy ? `, ${nomeSpy}` : ""}! Eu sou a ${nomeIA}. Antes de começar, vamos deixar tudo do seu jeito? São só 7 perguntinhas rápidas, e depois você muda o que quiser falando comigo.`;
+  `Oi${nomeSpy ? `, ${nomeSpy}` : ""}! Eu sou a ${nomeIA}. Antes de começar, vamos deixar tudo do seu jeito? São só 6 perguntinhas rápidas, e depois você muda o que quiser falando comigo.`;
 
 export const fechamento = (p: Prefs, pulou: boolean) =>
   `${pulou ? "Tudo bem, a gente ajusta depois." : `Tudo pronto${p.chamar ? `, ${p.chamar}` : ""}!`} Para mudar qualquer coisa é só me pedir, por exemplo: "muda a cor para azul", "me chama de Gu" ou "fuso de Manaus". Digite "ajuda" para ver tudo que eu sei configurar. Agora me diga: como posso te ajudar?`;

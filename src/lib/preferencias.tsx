@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { supabase } from "./supabase";
-import { definirTempo, FUSO_PADRAO, fusoValido } from "./tempo";
+import { definirTempo, fusoDoAparelho, fusoValido } from "./tempo";
 
 /**
  * Preferências da Aurora. Ficam guardadas no próprio login (metadados do usuário no Supabase, chave `aurora_prefs`),
@@ -12,6 +12,7 @@ export interface Prefs {
   cor: string;
   tema: "auto" | "claro" | "escuro";   // aparência: segue o aparelho, clara ou escura
   chamar: string;        // como a assistente chama a pessoa
+  funcao: string;        // o que a pessoa faz (vendas, gestão, marketing...), para a Aurora falar a língua dela
   fuso: string;          // fuso horário (IANA)
   hora24: boolean;
   densidade: "confortavel" | "compacto";
@@ -19,7 +20,7 @@ export interface Prefs {
   onboarding: "pendente" | "feito";  // a conversa de configuração inicial
   pose: string;          // legado (a Aurora agora fica sempre em pé e reta)
 }
-export const PADRAO: Prefs = { nome: "Aurora", subtitulo: "Inteligência Comercial", cor: "verde", tema: "escuro", chamar: "", fuso: FUSO_PADRAO, hora24: true, densidade: "confortavel", telaInicial: "chat", onboarding: "pendente", pose: "auto" };
+export const PADRAO: Prefs = { nome: "Aurora", subtitulo: "Inteligência Comercial", cor: "verde", tema: "escuro", chamar: "", funcao: "", fuso: fusoDoAparelho(), hora24: true, densidade: "confortavel", telaInicial: "chat", onboarding: "pendente", pose: "auto" };
 
 export const CORES = [
   { id: "roxo", nome: "Roxo", cor: "#8b5cf6" },
@@ -46,6 +47,7 @@ export function sanear(o: unknown): Prefs {
     cor: CORES.some((c) => c.id === x.cor) ? (x.cor as string) : b.cor,
     tema: x.tema === "claro" || x.tema === "auto" ? x.tema : "escuro",
     chamar: txt(x.chamar, 20, ""),
+    funcao: txt(x.funcao, 40, ""),
     fuso: fusoValido(x.fuso) ? (x.fuso as string) : b.fuso,
     hora24: typeof x.hora24 === "boolean" ? x.hora24 : b.hora24,
     densidade: x.densidade === "compacto" ? "compacto" : "confortavel",

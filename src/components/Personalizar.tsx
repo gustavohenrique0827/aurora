@@ -27,13 +27,14 @@ export default function Personalizar({ onClose, onConversar }: { onClose: () => 
             <label>Como a assistente se chama<input value={prefs.nome} maxLength={14} onChange={(e) => mudar({ nome: e.target.value })} placeholder="Aurora" /></label>
             <label>Subtítulo<input value={prefs.subtitulo} maxLength={32} onChange={(e) => mudar({ subtitulo: e.target.value })} placeholder="Inteligência Comercial" /></label>
             <label>Como ela te chama<input value={prefs.chamar} maxLength={20} onChange={(e) => mudar({ chamar: e.target.value })} placeholder="Seu nome ou apelido" /></label>
+            <label>O que você faz<input value={prefs.funcao} maxLength={40} onChange={(e) => mudar({ funcao: e.target.value })} placeholder="Vendas, gestão, marketing…" /></label>
             <div className="aa-pers-sec">Cor</div>
             <div className="aa-cores">{CORES.map((c) => (
               <button key={c.id} className={prefs.cor === c.id ? "on" : ""} style={{ background: c.cor }} aria-label={c.nome} title={c.nome} onClick={() => mudar({ cor: c.id })} />
             ))}</div>
             <div className="aa-pers-sec">Aparência</div>
             <Seg valor={prefs.tema} opcoes={[["escuro", "Escuro"], ["claro", "Claro"], ["auto", "Automático"]]} aoMudar={(v) => mudar({ tema: v })} />
-            <label>Fuso horário
+            <label>Fuso horário (o do seu aparelho é usado por padrão)
               <select value={prefs.fuso} onChange={(e) => mudar({ fuso: e.target.value })}>
                 {fusos.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
               </select>
