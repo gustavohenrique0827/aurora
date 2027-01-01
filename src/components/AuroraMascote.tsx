@@ -7,11 +7,11 @@ import { criarRig, ESCALA, PAD, PIVO_CABECA, type Pose } from "./mascoteRig";
 export type MascoteModo = AuroraCoreMode | "typing" | "writing" | "viewing" | "happy";
 
 /**
- * Aurora, a mascote (pelúcia com fones, listras de luz e o "A" no peito). A arte é a imagem oficial recortada; a vida
+ * Aurora, a mascote (pelúcia em pé, com fones e listras de luz). A arte é a imagem oficial recortada; a vida
  * vem de animação por cima: respira, flutua, pisca, mexe a boca ao falar, inclina para ouvir, olha o ponteiro, pula de
  * alegria. Nos tamanhos pequenos mostra só o rosto.
  */
-const IMG = "/aurora-mascote.webp";
+const IMG = "/aurora-mascote-v2.webp";
 
 export function AuroraMascote({ modo, size }: { modo: MascoteModo; size: number; cabeca?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -84,8 +84,8 @@ export function AuroraMascote({ modo, size }: { modo: MascoteModo; size: number;
       else if (m === "viewing") { p.head = -6 + 4 * Math.sin(t * 0.8); p.hx = 12; p.armR = 20 * Math.sin(t * 1.6) - 8; p.lean = 12 * Math.sin(t * 0.8); }
       else if (m === "happy" || m === "success") { p.armR = 34 * Math.sin(t * 9); p.armL = -28 * Math.sin(t * 9); p.head = 10 * Math.sin(t * 4.5); p.bounce = 24 * Math.abs(Math.sin(t * 4.5)); p.lean = 20 * Math.sin(t * 4.5); }
       else if (m === "error" || m === "warning") { p.head = -11 + 2 * Math.sin(t * 6); p.hy += 10; p.armR = -12; p.armL = 8; p.lean = -6; }
-      // Aurora reta: sem anel e sem inclinar o corpo, com a pose original da imagem; só respira, pisca e mexe a cabeça de leve
-      p.lean = 0; p.sway = 0; p.armL = 0; p.armR = 6 * Math.sin(t * 1.4) - 2; p.head *= 0.45; p.bounce *= 0.4;
+      // Aurora reta: em pé, sem inclinar o corpo; respira, pisca, mexe a cabeça de leve e balança os braços
+      p.lean = 0; p.sway = 0; p.armL = 3 * Math.sin(t * 1.3); p.armR = 3 * Math.sin(t * 1.3 + 2.6); p.head *= 0.45; p.bounce *= 0.4;
       r.desenhar(p);
       if (rig.current) rig.current.style.transform = `translateY(${-p.bounce * k}px) rotate(${p.sway}deg) scale(${1 + (1 - p.breath) * 0.6}, ${p.breath})`;
       if (cab.current) cab.current.style.transform = `rotate(${p.head}deg) translate(${(p.hx + p.lean) * k}px, ${p.hy * k}px)`;
@@ -98,7 +98,7 @@ export function AuroraMascote({ modo, size }: { modo: MascoteModo; size: number;
   if (size < 90) {
     return (
       <div className={`am-mini am-${modo}`} style={{ width: size, height: size }} role="img" aria-label="Aurora">
-        <img src={IMG} alt="" draggable={false} style={{ width: size * 1.293, left: 0, top: size * 0.077 }} />
+        <img src={IMG} alt="" draggable={false} style={{ width: size * 1.2, left: -size * 0.1, top: size * 0.18 }} />
       </div>
     );
   }

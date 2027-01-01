@@ -132,7 +132,7 @@ function Adereco({ est }: { est: string }) {
 
 /** Retrato redondo da Aurora (rosto e fones sobre fundo preto), como o perfil do Muse; o lápis abre a personalização. */
 function Retrato({ modo, d, editar }: { modo: MascoteModo; d: number; editar?: () => void }) {
-  const S = Math.round(d * 1.42);
+  const S = Math.round(d * 1.5);
   const est = modo === "listening" ? "ouve" : modo === "thinking" ? "pensa" : modo === "analyzing" || modo === "typing" ? "analisa" : modo === "speaking" ? "fala" : modo === "executing" || modo === "writing" ? "trab" : modo === "viewing" ? "olha" : modo === "error" || modo === "warning" ? "erro" : "";
   const rotulo: Record<string, string> = { ouve: "Ouvindo", pensa: "Pensando", analisa: "Analisando", fala: "Falando", trab: "Trabalhando", olha: "Olhando os dados", erro: "Algo deu errado" };
   const ic = d > 100 ? 18 : 14; // altura da mascote inteira; só o rosto aparece no círculo
@@ -140,7 +140,7 @@ function Retrato({ modo, d, editar }: { modo: MascoteModo; d: number; editar?: (
     <div className={`aa-retrato${est ? ` aa-st-${est}` : ""}`} style={{ width: d, height: d }}>
       {est && <i className="aa-ring" aria-hidden />}
       <div className="aa-retrato-in" style={{ width: d, height: d }}>
-        <div style={{ position: "absolute", left: d / 2 - 0.315 * S, top: d * 0.5 - 0.283 * S }}>
+        <div style={{ position: "absolute", left: d / 2 - 0.381 * S, top: d * 0.5 - 0.236 * S }}>
           <Avatar modo={modo} tamanho={S} />
         </div>
         <Adereco est={est} />
