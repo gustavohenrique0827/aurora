@@ -218,3 +218,17 @@ html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0
 
 .a2-spr { display: block; flex: none; border-radius: 50%; background-repeat: no-repeat; background-size: calc(var(--w) * 24) var(--w); background-position: 0 0; animation: a2spr var(--dur, 3s) steps(24) infinite; }
 @keyframes a2spr { to { background-position: calc(var(--w) * -24) 0; } }
+
+/* Barra inferior de vidro, flutuante */
+.a2 { --navh: 62px; }
+.a2-nav {
+  position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 6px);
+  padding: 4px 6px !important; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent) !important;
+  border-radius: 30px; z-index: 5;
+  background: rgba(36, 16, 56, .55);
+  background: color-mix(in srgb, var(--card) 55%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: 0 8px 28px rgb(var(--sh) / .35), inset 0 1px 0 rgb(255 255 255 / .08);
+}
+.a2-screen:has(+ .a2-nav) { padding-bottom: calc(var(--navh) + env(safe-area-inset-bottom) + 12px); }
+.a2-screen:has(+ .a2-nav) .a2-cap { padding-bottom: 6px; }
