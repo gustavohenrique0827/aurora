@@ -756,3 +756,14 @@ canvas.am-cv { position: absolute; top: 0; max-width: none; height: 100%; }
 .am-corpo { transform: none !important; }
 .am-idle .am-corpo { animation: am-vida 5s ease-in-out infinite !important; }
 .aa-retrato-in .am-peito { display: none; }
+
+/* v20: topo do chat no celular compacto, como o do Muse (retrato pequeno, nome em pílula colada, botões menores) */
+@media (max-width: 999px) {
+  .aa-mtop { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  .aa-mtop-c { width: 42px; height: 42px; }
+  .aa-mtop-esq, .aa-mtop-dir { padding-top: 4px; gap: 8px; }
+  .aa-mtop-nome { margin-top: -12px; height: 30px; padding: 0 16px; font-size: 15px; }
+  .aa-mtop-mini { align-items: center; padding-bottom: 6px; }
+  .aa-mtop-mini .aa-mtop-esq, .aa-mtop-mini .aa-mtop-dir { padding-top: 0; }
+  .aa-mtop-mini .aa-mtop-c { width: 40px; height: 40px; }
+}

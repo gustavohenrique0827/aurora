@@ -1,6 +1,6 @@
 import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "./lib/supabase";
+import { supabase, sessaoValida } from "./lib/supabase";
 import { carregarPerfil, listarReunioes, listarTarefas, type Perfil } from "./lib/dados";
 import Login from "./pages/Login";
 import AuroraApp from "./pages/AuroraApp";
@@ -34,7 +34,11 @@ function Conteudo() {
     if (!supabase) { setSessao(null); return; }
     supabase.auth.getSession().then(({ data }) => setSessao(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSessao(s));
-    return () => data.subscription.unsubscribe();
+    // login apagado no servidor: volta para a tela de entrada em vez de ficar com telas vazias
+    void sessaoValida();
+    const volta = () => { if (!document.hidden) void sessaoValida(); };
+    document.addEventListener("visibilitychange", volta);
+    return () => { data.subscription.unsubscribe(); document.removeEventListener("visibilitychange", volta); };
   }, []);
 
   // Quem é a pessoa (nome, empresa, colaborador) e o que mostrar; sempre filtrado pela empresa dela.
@@ -61,7 +65,7 @@ function Conteudo() {
   if (sessao === undefined) return <div className="aa-boot" />;
   if (!sessao) return <Login />;
   if (!perfil) return <div className="aa-boot" />;
-  return <AuroraApp key={perfil.id} perfil={perfil} tasks={tasks} reunioes={reunioes} recarregar={() => void recarregar()} onSair={() => supabase?.auth.signOut()} />;
+  return <AuroraApp key={perfil.id} perfil={perfil} tasks={tasks} reunioes={reunioes} recarregar={() => void recarregar()} onSair={() => supabase?.auth.signOut({ scope: "local" })} />;
 }
 
 export default function App() { return <Protecao><PrefsProvider><Conteudo /></PrefsProvider></Protecao>; }

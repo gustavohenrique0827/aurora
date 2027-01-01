@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
-import { SPY_URL, supabase } from "../lib/supabase";
+import { SPY_URL, supabase, sessaoValida } from "../lib/supabase";
 
 export const TELAS_SPY: Array<{ rota: string; nome: string }> = [
   { rota: "/app/dashboard", nome: "Painel" },
@@ -22,6 +22,7 @@ export const TELAS_SPY: Array<{ rota: string; nome: string }> = [
  */
 const hashDaSessao = async () => {
   if (!supabase) return "";
+  if (!(await sessaoValida())) return ""; // login apagado no servidor: a Aurora volta para a tela de entrada
   let { data } = await supabase.auth.getSession();
   // token perto de vencer: a Aurora renova o dela antes de entregar, para o SPY receber um token com vida cheia
   if (data.session && (data.session.expires_at ?? 0) - Date.now() / 1000 < 30 * 60) {
