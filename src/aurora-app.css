@@ -784,3 +784,10 @@ canvas.am-cv { position: absolute; top: 0; max-width: none; height: 100%; }
 .aa-medidor i:nth-child(2), .aa-medidor i:nth-child(4) { height: calc(4px + var(--nivel, 0) * 16px); }
 .aa-medidor i:nth-child(3) { height: calc(4px + var(--nivel, 0) * 20px); }
 .aa-call-orb { filter: drop-shadow(0 0 calc(var(--nivel, 0) * 34px) color-mix(in srgb, var(--aa-accent, #8b5cf6) 70%, transparent)); }
+
+/* v23: barra de baixo só com ícones, como a do Muse (o nome fica para leitores de tela) */
+.aa-tab span { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.aa-tabs { min-height: 56px; }
+.aa-tab { height: 50px; }
+.aa-tab.on { color: #fff; }
+.aa-tab em { left: calc(50% + 8px); top: 4px; }
