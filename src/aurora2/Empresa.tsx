@@ -1,36 +1,25 @@
 import { useEffect, useState } from "react";
-import { Briefcase, Package, Users, Target, Workflow, Filter } from "lucide-react";
+import { Briefcase, Package, Users, Target, Workflow } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useA2 } from "./ctx";
 import { planoNome } from "./dados2";
-import { Botao, Esqueleto, Filtros, Linha, Rotulo, Topo, ic, compacto } from "./ui";
+import { Botao, Esqueleto, Linha, Rotulo, Topo, ic, compacto } from "./ui";
+import { FunilVista } from "./Inteligencia";
 
 interface Col { id: string; nome: string; cargo: string | null; departamento: string | null; status: string | null; meta_mensal: number | null }
 interface Prod { id: string; name: string; price: number | null; category: string | null }
-interface Funil { id: string; nome: string; etapas: string[] }
 const brl = (v: number | null | undefined) => (v == null ? "—" : `R$ ${compacto(Number(v))}`);
 
 /** Perfil empresarial: dados da empresa, equipe comercial, produtos, metas e funil, tudo lido do SPY. */
 export function Empresa() {
   const a = useA2(); const tid = a.perfil.tenantId; const emp = a.dados.empresa;
   const [eq, setEq] = useState<Col[] | null>(null); const [prod, setProd] = useState<{ total: number; itens: Prod[] } | null>(null);
-  const [funis, setFunis] = useState<Funil[] | null>(null); const [fid, setFid] = useState<string>(""); const [cont, setCont] = useState<number[] | null>(null);
   useEffect(() => {
-    if (!supabase || !tid) { setEq([]); setProd({ total: 0, itens: [] }); setFunis([]); return; }
+    if (!supabase || !tid) { setEq([]); setProd({ total: 0, itens: [] }); return; }
     void supabase.from("colaboradores").select("id,nome,cargo,departamento,status,meta_mensal").eq("tenant_id", tid).order("nome").limit(40).then(({ data }) => setEq((data ?? []) as Col[]));
     void supabase.from("products").select("id,name,price,category", { count: "exact" }).eq("tenant_id", tid).is("deleted_at", null).eq("active", true).order("name").limit(12).then(({ data, count }) => setProd({ total: count ?? (data ?? []).length, itens: (data ?? []) as Prod[] }));
-    void supabase.from("crm_funis").select("id,nome,etapas").eq("tenant_id", tid).eq("ativo", true).order("created_at").limit(10).then(({ data }) => { const l = ((data ?? []) as any[]).filter((f) => Array.isArray(f.etapas) && f.etapas.length).map((f) => ({ id: f.id, nome: f.nome, etapas: f.etapas as string[] })); setFunis(l); if (l[0]) setFid(l[0].id); });
   }, [tid]);
-  const funil = funis?.find((f) => f.id === fid);
-  useEffect(() => {
-    if (!funil || !supabase || !tid) { setCont(null); return; }
-    setCont(null); let vivo = true;
-    void Promise.all(funil.etapas.map((_, i) => supabase!.from("leads").select("id", { count: "exact", head: true }).eq("tenant_id", tid).eq("stageId", `${funil.id}-${i}`).is("deleted_at", null).then((r) => r.count ?? 0)))
-      .then((c) => { if (vivo) setCont(c); });
-    return () => { vivo = false; };
-  }, [funil, tid]);
   const mods = Object.entries(emp?.modulos ?? {}).filter(([, v]) => v).map(([k]) => k.replace(/_/g, " "));
-  const max = Math.max(1, ...(cont ?? [1]));
   return (
     <>
       <Topo titulo="Empresa" voltar={a.voltar} />
@@ -55,14 +44,7 @@ export function Empresa() {
           : <>{prod.itens.map((p) => <Linha key={p.id} icone={Package} t1={p.name} t2={[p.category, brl(p.price)].filter(Boolean).join(" · ")} />)}{prod.total > prod.itens.length && <span className="a2-note">Mostrando {prod.itens.length} de {prod.total} ativos.</span>}</>}
 
         <Rotulo>Funil de vendas</Rotulo>
-        {funis === null ? <Esqueleto n={2} /> : funis.length === 0 ? <Linha icone={Filter} t1="Nenhum funil ativo" t2="Os funis vêm da configuração do CRM no SPY." />
-          : <>
-            {funis.length > 1 && <Filtros itens={funis.map((f) => ({ id: f.id, nome: f.nome }))} valor={fid} mudar={setFid} />}
-            <div className="a2-card">{funil?.etapas.map((e, i) => <div key={i} style={{ display: "flex", flexDirection: "column", gap: 4, padding: "6px 0" }}>
-              <div className="a2-pair" style={{ fontSize: 14 }}><span>{e}</span><b style={{ fontWeight: 600 }}>{cont ? cont[i].toLocaleString("pt-BR") : "…"}</b></div>
-              <div style={{ height: 6, borderRadius: 3, background: "var(--chip)" }}><div style={{ height: 6, borderRadius: 3, background: "var(--acc)", width: `${cont ? Math.max(cont[i] ? 2 : 0, (cont[i] / max) * 100) : 0}%`, transition: "width .3s" }} /></div>
-            </div>)}<span className="a2-note">Leads por etapa. Fonte: SPY CRM.</span></div>
-          </>}
+        <FunilVista />
         <Botao t="s" onClick={() => a.enviarNova("Me dê uma leitura da estrutura comercial da minha empresa")}>{ic(Workflow, 18)} Pedir leitura à Aurora</Botao>
       </div>
     </>

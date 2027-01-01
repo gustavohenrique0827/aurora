@@ -3,6 +3,7 @@ import { AlertTriangle, TrendingUp, Clock, Sparkles, Bell, Plus, ShieldCheck, Ar
 import { useA2 } from "./ctx";
 import { Botao, Caixa, Erro, Esqueleto, Filtros, Linha, Rotulo, Toggle, Topo, Vazio, ic, compacto } from "./ui";
 import { CapivaraPequena } from "./Capivara";
+import { ConversaoVista, EquipeVista, FunilVista, MetasVista } from "./Inteligencia";
 import { marcarTarefa, criarTarefa } from "../lib/dados";
 import { acaoLegivel } from "./dados2";
 import { diaSemanaMes, dia, hora } from "../lib/tempo";
@@ -70,7 +71,7 @@ export function Oportunidade() {
 }
 
 export function Analises() {
-  const a = useA2(); type F = "geral" | "vendas" | "leads" | "conversao"; const [f, setF] = useState<F>("geral");
+  const a = useA2(); type F = "geral" | "vendas" | "leads" | "conversao" | "funil" | "equipe" | "metas"; const [f, setF] = useState<F>("geral");
   const r = a.dados.resumo; const metas = a.dados.metas;
   const barras = metas.slice(0, 8).map((m) => ({ n: String(m.nome).slice(0, 5), v: m.valor_meta ? Math.min(100, Math.round((m.valor_realizado / m.valor_meta) * 100)) : 0 }));
   const leitura = r?.financeiro ? [
@@ -83,14 +84,13 @@ export function Analises() {
     <>
       <Topo titulo="Análises" />
       <div className="a2-body">
-        <Filtros<F> itens={[{ id: "geral", nome: "Visão geral" }, { id: "vendas", nome: "Vendas" }, { id: "leads", nome: "Leads" }, { id: "conversao", nome: "Conversão" }]} valor={f} mudar={setF} />
-        {!a.dados.carregado ? <Esqueleto n={3} /> : !r ? <Erro texto="Não consegui ler os números do SPY agora." de_novo={a.recarregarDados} /> : <>
+        <Filtros<F> itens={[{ id: "geral", nome: "Visão geral" }, { id: "vendas", nome: "Vendas" }, { id: "leads", nome: "Leads" }, { id: "conversao", nome: "Conversão" }, { id: "funil", nome: "Funil" }, { id: "equipe", nome: "Equipe" }, { id: "metas", nome: "Metas" }]} valor={f} mudar={setF} />
+        {f === "conversao" ? <ConversaoVista /> : f === "funil" ? <FunilVista /> : f === "equipe" ? <EquipeVista /> : f === "metas" ? <MetasVista /> : !a.dados.carregado ? <Esqueleto n={3} /> : !r ? <Erro texto="Não consegui ler os números do SPY agora." de_novo={a.recarregarDados} /> : <>
           {(f === "geral" || f === "vendas") && r.financeiro && <div className="a2-card"><span className="a2-note">Resultados do mês</span><div className="a2-big">{compacto(r.financeiro.receitaMes)}</div>
             {barras.length > 0 && <div className="a2-bars">{barras.map((x, i) => <div key={i}><i style={{ height: `${(x.v / m) * 100}%`, opacity: i === barras.length - 1 ? 1 : 0.35 }} /></div>)}</div>}
             {barras.length > 0 && <span className="a2-note">Barras: % da meta de cada item do mês.</span>}</div>}
           {(f === "geral" || f === "leads") && r.pipeline && <div className="a2-kpis"><div className="a2-kpi"><span>Leads ativos</span><b>{r.pipeline.ativos}</b></div><div className="a2-kpi"><span>Quentes</span><b>{r.pipeline.quentes}</b></div><div className="a2-kpi"><span>Pipeline</span><b>{compacto(r.pipeline.valorAberto)}</b></div></div>}
           <span className="a2-note" style={{ fontSize: 12 }}>Fonte: SPY CRM · mês atual</span>
-          {f === "conversao" && <div className="a2-card"><span className="a2-note">A taxa de conversão ainda não vem do SPY para esta tela. Pergunte à Aurora para ela calcular com os leads ganhos.</span></div>}
           {f === "geral" && leitura && <div className="a2-card" style={{ flexDirection: "row", gap: 10 }}><CapivaraPequena estado="analisando" tamanho={32} /><span style={{ fontSize: 14 }}>{leitura}</span></div>}
         </>}
         <Botao t="s" onClick={() => a.enviarNova("Analise o resultado do mês e me diga o que fazer")}>Perguntar à Aurora sobre isso {ic(ArrowRight, 18)}</Botao>
