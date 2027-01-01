@@ -453,12 +453,11 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
         {vista === "chat" && (
           <header className={`aa-mtop${vazio ? "" : " aa-mtop-mini"}`}>
             <div className="aa-mtop-esq">
-              {pilha.length > 0 && <button className="aa-mtop-c" onClick={voltar} aria-label="Voltar à conversa anterior"><ArrowLeft size={22} /></button>}
-              <button className="aa-mtop-c" onClick={() => setGaveta("menu")} aria-label="Abrir o menu"><Menu size={22} /></button>
-              <button className="aa-mtop-c" onClick={() => { nova(); setVista("chat"); }} aria-label="Nova conversa"><SquarePlus size={22} /></button>
+              <button className="aa-mtop-c" onClick={() => (pilha.length > 0 ? voltar() : setGaveta("conversas"))} aria-label={pilha.length > 0 ? "Voltar à conversa anterior" : "Abrir as conversas"}><ArrowLeft size={22} /></button>
+              <button className="aa-mtop-pill" onClick={() => setGaveta("conversas")} aria-label="Conversas">{conversas.find((c) => c.id === atualId)?.titulo ?? "Nova conversa"}</button>
             </div>
             <div className="aa-mtop-centro">
-              <Retrato modo={modo} d={vazio ? 84 : 60} />
+              <Retrato modo={modo} d={vazio ? 64 : 60} />
               <button className="aa-mtop-nome" onClick={() => setPersonalizar(true)} aria-label="Personalizar a Aurora">{nomeIA}</button>
             </div>
             <div className="aa-mtop-dir">
