@@ -45,19 +45,23 @@ export default function Login() {
   return (
     <div className="aa-login">
       <form onSubmit={entrar}>
-        <div className="aa-avatar" style={{ width: 130, height: 130 }}><AuroraMascote modo="idle" size={130} /></div>
-        <h1>{prefs.nome} <span className="aa-sub">{prefs.subtitulo}</span></h1>
-        <div className="aa-login-spy"><img src="/spy-icon.png" alt="" /> Entre com a sua conta do SPY</div>
-        <p>Entre com o mesmo e-mail e a mesma senha que você usa no SPY.</p>
-        <input type="email" autoComplete="username" inputMode="email" placeholder="E-mail do SPY" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <div className="aa-pass">
-          <input type={ver ? "text" : "password"} autoComplete="current-password" placeholder="Senha do SPY" value={senha} onChange={(e) => setSenha(e.target.value)} required />
-          <button type="button" className="aa-eye" aria-label={ver ? "Esconder a senha" : "Mostrar a senha"} onClick={() => setVer((v) => !v)}>{ver ? <EyeOff size={20} /> : <Eye size={20} />}</button>
+        <div className="aa-login-arte">
+          <div className="aa-avatar" style={{ width: 200, height: 200 }}><AuroraMascote modo="idle" size={200} /></div>
+          <h1>{prefs.nome}</h1>
+          <span className="aa-sub">{prefs.subtitulo}</span>
         </div>
-        {erro && <div className="aa-err" role="alert">{erro}</div>}
-        {info && <div className="aa-ok" role="status">{info}</div>}
-        <button type="submit" disabled={enviando}>{enviando ? "Entrando…" : "Entrar"}</button>
-        <button type="button" className="aa-link" onClick={esqueci}>Esqueci a senha</button>
+        <div className="aa-login-campos">
+          <input type="email" autoComplete="username" inputMode="email" placeholder="E-mail do SPY" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <div className="aa-pass">
+            <input type={ver ? "text" : "password"} autoComplete="current-password" placeholder="Senha do SPY" value={senha} onChange={(e) => setSenha(e.target.value)} required />
+            <button type="button" className="aa-eye" aria-label={ver ? "Esconder a senha" : "Mostrar a senha"} onClick={() => setVer((v) => !v)}>{ver ? <EyeOff size={20} /> : <Eye size={20} />}</button>
+          </div>
+          {erro && <div className="aa-err" role="alert">{erro}</div>}
+          {info && <div className="aa-ok" role="status">{info}</div>}
+          <button type="submit" disabled={enviando}>{enviando ? "Entrando…" : "Entrar"}</button>
+          <button type="button" className="aa-link" onClick={esqueci}>Esqueci a senha</button>
+          <div className="aa-login-spy"><img src="/spy-icon.png" alt="" /> Mesma conta do SPY: e-mail e senha iguais</div>
+        </div>
       </form>
     </div>
   );
