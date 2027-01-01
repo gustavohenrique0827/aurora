@@ -26,6 +26,30 @@ export function Splash({ fim }: { fim: () => void }) {
   );
 }
 
+const BENEF = [
+  { t: "Converse. A Aurora faz.", d: "Peça em linguagem natural. Tudo é configurado pelo chat, sem telas complicadas.", i: MessageSquare },
+  { t: "Dados reais do seu SPY", d: "Cada número vem com a fonte. Quando o SPY não tem o dado, a Aurora diz, em vez de inventar.", i: ChartColumn },
+  { t: "Você aprova antes de enviar", d: "Nada sai para clientes sem a sua confirmação. Tudo fica registrado: quem aprovou, quando e o resultado.", i: Check },
+] as const;
+export function Beneficios({ fim, voltar }: { fim: () => void; voltar: () => void }) {
+  const [n, setN] = useState(0); const b = BENEF[n]; const ult = n === BENEF.length - 1;
+  return (
+    <>
+      <Topo titulo="Como a Aurora ajuda" voltar={voltar} />
+      <div className="a2-hero">
+        <div className="a2-gcard" style={{ width: 120, height: 120, color: "var(--acc)" }}>{ic(b.i, 52)}</div>
+        <h1 style={{ fontSize: 28, marginTop: 16 }}>{b.t}</h1>
+        <p style={{ fontSize: 16, maxWidth: 300 }}>{b.d}</p>
+        <div className="a2-steps" style={{ marginTop: 20 }} aria-hidden>{BENEF.map((_, i) => <i key={i} className={i === n ? "on" : ""} style={{ width: i === n ? 18 : 6 }} />)}</div>
+      </div>
+      <div className="a2-form">
+        <Botao onClick={() => (ult ? fim() : setN(n + 1))}>{ult ? "Começar" : "Continuar"} {ic(ArrowRight, 18)}</Botao>
+        {!ult && <Botao t="t" onClick={fim}>Pular</Botao>}
+      </div>
+    </>
+  );
+}
+
 const Passo = ({ n, voltar }: { n: number; voltar?: () => void }) => <Topo titulo={`Passo ${n} de 3`} voltar={voltar} />;
 const PAPEIS: { id: Papel; nome: string; desc: string; i: any }[] = [
   { id: "proprietario", nome: "Proprietário", desc: "Visão do negócio inteiro e aprovações", i: Building2 },

@@ -1,11 +1,11 @@
 import { useEffect } from "react";
-import { X, Plus, Sparkles, MessageSquare, ChartColumn, Radar as R, ListChecks, Workflow, Bot, Brain, Link2, Gauge, LayoutGrid, LogOut } from "lucide-react";
+import { X, Plus, Sparkles, MessageSquare, ChartColumn, Radar as R, ListChecks, Workflow, Bot, Brain, Link2, Gauge, LayoutGrid, LogOut, Building2 } from "lucide-react";
 import { useA2, type TelaId } from "./ctx";
 import { CapivaraPequena } from "./Capivara";
 import { ic } from "./ui";
 
 const ATALHOS: { id: TelaId; nome: string; i: any }[] = [
-  { id: "analises", nome: "Análises", i: ChartColumn }, { id: "radar", nome: "Radar", i: R }, { id: "tarefas", nome: "Tarefas", i: ListChecks },
+  { id: "empresa", nome: "Empresa", i: Building2 }, { id: "analises", nome: "Análises", i: ChartColumn }, { id: "radar", nome: "Radar", i: R }, { id: "tarefas", nome: "Tarefas", i: ListChecks },
   { id: "automacoes", nome: "Automações", i: Workflow }, { id: "agentes", nome: "Agentes", i: Bot }, { id: "memoria", nome: "Memória", i: Brain },
   { id: "conexoes", nome: "Conexões", i: Link2 }, { id: "uso", nome: "Uso e plano", i: Gauge }, { id: "mais", nome: "Mais", i: LayoutGrid },
 ];

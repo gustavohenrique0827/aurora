@@ -7,17 +7,18 @@ import { primeiroNome } from "../lib/auroraChat";
 import { carregarTudo, executarDisparo, perguntarAurora, VAZIO, type Dados2 } from "./dados2";
 import { Ctx, useA2, type A2, type Acao, type Aviso, type Bloco, type Cfg, type Conversa, type Msg, type Papel, type TelaId } from "./ctx";
 import { ic, compacto, Capsula } from "./ui";
-import { Splash, PerfilTela, Empresas, ConectarSpy, Inicio, Conversas, Voz } from "./TelasA";
+import { Splash, PerfilTela, Empresas, ConectarSpy, Inicio, Conversas, Voz, Beneficios } from "./TelasA";
 import { ConversaTela, FolhaAprovacao } from "./TelasB";
 import { Radar, Oportunidade, Analises, Tarefas, Automacoes, Avisos, TarefaDetalhe } from "./TelasC";
 import { Conta } from "./Conta";
+import { Empresa } from "./Empresa";
 import { Mais, Agentes, Playbooks, Memoria, Conexoes, Uso } from "./TelasD";
 import { Lateral } from "./Lateral";
 import { estadoNotif, pedirNotif, mostrarNotif } from "./notif";
 import "./a2.css";
 
 const ABAS: { id: TelaId; nome: string; i: any }[] = [{ id: "inicio", nome: "Início", i: Home }, { id: "conversas", nome: "Chat", i: MessageSquare }, { id: "analises", nome: "Análises", i: ChartColumn }, { id: "radar", nome: "Radar", i: RadarIco }, { id: "mais", nome: "Mais", i: LayoutGrid }];
-const COM_BARRA = new Set<TelaId>(["inicio", "conversas", "analises", "radar", "mais", "tarefas", "automacoes", "agentes", "playbooks", "memoria", "conexoes", "uso", "oportunidade", "conta"]);
+const COM_BARRA = new Set<TelaId>(["inicio", "conversas", "analises", "radar", "mais", "tarefas", "automacoes", "agentes", "playbooks", "memoria", "conexoes", "uso", "oportunidade", "conta", "empresa"]);
 const BARRA_ATIVA: Partial<Record<TelaId, TelaId>> = { tarefas: "mais", automacoes: "mais", agentes: "mais", playbooks: "mais", memoria: "mais", conexoes: "mais", uso: "mais", oportunidade: "radar" };
 
 const ler = <T,>(k: string, f: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } };
@@ -36,7 +37,7 @@ const ASSUNTOS: Record<string, { titulo: string; texto: string; blocos: Bloco[];
   configuracoes: { titulo: "Configurações", texto: "Ajusto aqui o que não tem efeito fora do app. O que envia algo a terceiros eu só faço com a sua confirmação.", blocos: [{ k: "config" }] },
 };
 
-const SEM_CAMPO = new Set<TelaId>(["splash", "perfil", "empresas", "conectar", "inicio", "conversa", "voz"]);
+const SEM_CAMPO = new Set<TelaId>(["splash", "beneficios", "perfil", "empresas", "conectar", "inicio", "conversa", "voz"]);
 /** Campo "Pergunte à Aurora" presente em todas as telas que não têm o seu próprio; responde no chat principal. */
 function CampoAurora() {
   const a = useA2(); const [t, setT] = useState("");
@@ -216,7 +217,8 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
         {!online && <div className="a2-banner" role="status">Sem conexão. O que já carregou continua aqui.</div>}
         {online && !perfil.tenantId && T !== "splash" && <div className="a2-banner" role="status">SPY desconectado: respondo sem dados da sua empresa. <button onClick={() => ir("conectar")}>Conectar SPY CRM</button></div>}
         <div className="a2-screen" key={T + (T === "conversa" ? conv.id : "")}>
-          {T === "splash" && <Splash fim={() => ir("perfil")} />}
+          {T === "splash" && <Splash fim={() => ir("beneficios")} />}
+          {T === "beneficios" && <Beneficios fim={() => ir("perfil")} voltar={voltar} />}
           {T === "perfil" && <PerfilTela />}
           {T === "empresas" && <Empresas />}
           {T === "conectar" && <ConectarSpy fim={() => { gravar(`a2_onb_${uid}`, true); aba("inicio"); }} />}
@@ -238,6 +240,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
           {T === "avisos" && <Avisos />}
           {T === "tarefa" && <TarefaDetalhe />}
           {T === "conta" && <Conta />}
+          {T === "empresa" && <Empresa />}
           {!SEM_CAMPO.has(T) && <CampoAurora />}
         </div>
         {COM_BARRA.has(T) && (
