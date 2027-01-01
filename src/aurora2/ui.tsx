@@ -41,15 +41,16 @@ export function Vazio({ titulo, texto, estado = "inatividade", acao }: { titulo:
 
 /** Campo de mensagem: cápsula com anexo, texto, microfone e envio redondo. Fica sempre visível nas telas de conversa e na Início. */
 export function Capsula({ valor, mudar, enviar, ocupado, placeholder = "Pergunte à Aurora...", voz, anexar }: { valor: string; mudar: (v: string) => void; enviar: () => void; ocupado?: boolean; placeholder?: string; voz?: () => void; anexar?: () => void }) {
+  const pode = !!valor.trim() && !ocupado;
   return (
-    <form className="a2-cap" onSubmit={(e) => { e.preventDefault(); if (valor.trim() && !ocupado) enviar(); }}>
+    <form className="a2-cap" onSubmit={(e) => { e.preventDefault(); if (pode) enviar(); }}>
       <div className="field">
         <button type="button" className="ib" aria-label="Anexar" onClick={anexar}>{ic(Plus)}</button>
         <textarea rows={1} value={valor} placeholder={placeholder} aria-label="Mensagem para a Aurora" onChange={(e) => mudar(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (valor.trim() && !ocupado) enviar(); } }} />
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (pode) enviar(); } }} />
         <button type="button" className="ib" aria-label="Falar" onClick={voz}>{ic(Mic)}</button>
+        <button type="submit" className="send" aria-label="Enviar" disabled={!pode}>{ic(Send, 20)}</button>
       </div>
-      <button type="submit" className="send" aria-label="Enviar" disabled={!valor.trim() || ocupado}>{ic(Send, 20)}</button>
     </form>
   );
 }

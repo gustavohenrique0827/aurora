@@ -98,8 +98,8 @@ export function Inicio({ nome }: { nome: string }) {
         <button className="a2-ib" aria-label="Avisos" onClick={() => a.aba("radar")}>{ic(Bell, 20)}</button>
       </div>
       <div className="a2-body">
-        <h1 style={{ fontSize: 28, fontWeight: 800, marginTop: 0 }}>{saud}, {nome}.</h1>
-        <p className="a2-muted" style={{ margin: "-6px 0 4px", fontSize: 15 }}>O que vamos resolver hoje?</p>
+        <h1 style={{ fontSize: 26, fontWeight: 800, marginTop: 0 }}>{saud}, {nome}.</h1>
+        <p className="a2-muted" style={{ margin: "-6px 0 2px", fontSize: 15 }}>O que vamos resolver hoje?</p>
         <div className="a2-tiles">{TILES.map((x) => <button key={x.n} className="a2-tile" onClick={() => a.enviarNova(x.m)}>{ic(x.i, 24)}{x.n}</button>)}</div>
         {top && <div className="a2-card"><div style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 600, fontSize: 14 }}><span style={{ color: "var(--ink)" }}>{ic(Zap, 18)}</span>Insight da Aurora</div>
           <b style={{ fontWeight: 600 }}>{top.titulo}</b><Botao onClick={() => a.aba("radar")}>Ver oportunidades {ic(ArrowRight, 18)}</Botao></div>}

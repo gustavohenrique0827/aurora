@@ -27,7 +27,9 @@ export function CapivaraGrande({ estado, tamanho = 240 }: { estado: Estado; tama
 }
 
 const PEQ = new Set(["assistente", "analisando", "estrategica", "resultado", "alerta", "inatividade"]);
+const LACO: Record<string, number> = { assistente: 3.6, analisando: 3, estrategica: 3.6, resultado: 2.2, alerta: 2.4, inatividade: 4.8 };
+/** Capivara pequena animada: tira de 24 quadros tirada do próprio modelo 3D (funciona em qualquer aparelho, sem WebGL). Parada se o aparelho pedir menos movimento. */
 export function CapivaraPequena({ estado = "assistente", tamanho = 32 }: { estado?: Estado; tamanho?: number }) {
   const e = PEQ.has(estado) ? estado : "assistente";
-  return <img src={`/capivara-${e}.png`} width={tamanho} height={tamanho} alt="" style={{ borderRadius: "50%", display: "block", objectFit: "cover" }} />;
+  return <span className="a2-spr" role="img" aria-label="Aurora" style={{ width: tamanho, height: tamanho, ["--w" as any]: `${tamanho}px`, ["--dur" as any]: `${LACO[e]}s`, backgroundImage: `url(/capivara-${e}-anim.webp)` }} />;
 }

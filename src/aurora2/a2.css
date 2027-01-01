@@ -188,3 +188,33 @@ html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0
 /* alvos de toque de pelo menos 44px, sem mudar o desenho */
 .a2-sw, button.a2-tag { position: relative; }
 .a2-sw::before, button.a2-tag::before { content: ""; position: absolute; inset: -8px -4px; }
+
+/* ── v2.1: campo de escrever inteiriço, menos rolagem, mais organização (só espaçamento e encaixe) ── */
+.a2-cap { padding: 8px 12px calc(8px + var(--sab)); border-top: 1px solid var(--line); background: var(--bg); }
+.a2-cap .field { min-height: 52px; padding: 4px 4px 4px 2px; border-radius: 26px; align-items: center; gap: 0; }
+.a2-cap textarea { padding: 12px 4px; }
+.a2-cap .send { width: 44px; height: 44px; margin-left: 2px; }
+.a2-cap .send:disabled { background: var(--chip); color: var(--mute); opacity: 1; }
+.a2-screen:has(.a2-cap) + .a2-nav { border-top: 0; padding-top: 0; }
+.a2-screen:has(.a2-cap) .a2-cap { border-top: 0; padding-bottom: 4px; }
+.a2-top { min-height: 52px; padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 6px; }
+.a2-top h1 { font-size: 19px; }
+.a2-body { gap: 10px; padding: 2px 16px 16px; }
+.a2-sec { margin: 6px 2px 0; }
+.a2-row { min-height: 58px; padding: 9px 12px; gap: 11px; }
+.a2-ico { width: 38px; height: 38px; }
+.a2-card { padding: 14px; gap: 10px; }
+.a2-tile { min-height: 70px; padding: 6px; }
+.a2-chips { gap: 6px; padding: 0 0 2px; }
+.a2-chip { height: 44px; padding: 0 16px; font-size: 13.5px; }
+.a2-chat { padding: 6px 14px 10px; gap: 12px; }
+.a2-kpi { padding: 9px; }
+.a2-form { gap: 8px; padding-top: 8px; }
+.a2-form .a2-btn { height: 50px; }
+.a2-hero { padding: 16px 24px; }
+.a2-bars { height: 84px; }
+.a2-big { font-size: 28px; }
+.a2-nav button { min-height: 46px; gap: 2px; }
+
+.a2-spr { display: block; flex: none; border-radius: 50%; background-repeat: no-repeat; background-size: calc(var(--w) * 24) var(--w); background-position: 0 0; animation: a2spr var(--dur, 3s) steps(24) infinite; }
+@keyframes a2spr { to { background-position: calc(var(--w) * -24) 0; } }
