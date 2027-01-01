@@ -54,6 +54,17 @@ export default function Aurora2({ perfil, tasks, recarregar, onSair }: { perfil:
 
   const aviso = useCallback((m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(null), 3500); }, []);
   const recarregarDados = useCallback(() => { if (perfil.tenantId) void carregarTudo(perfil.tenantId).then(setDados); }, [perfil.tenantId]);
+  useEffect(() => {
+    // iOS (app instalado) às vezes entrega uma janela mais curta que a tela (falta a altura da barra de status)
+    const aj = () => {
+      const st = (navigator as any).standalone === true || matchMedia("(display-mode: standalone)").matches;
+      const h = Math.max(screen.height, screen.width);
+      const falta = st && innerHeight > innerWidth && h - innerHeight >= 20 && h - innerHeight <= 90;
+      document.documentElement.style.setProperty("--a2h", falta ? `${h}px` : "auto");
+    };
+    aj(); addEventListener("resize", aj); addEventListener("orientationchange", aj);
+    return () => { removeEventListener("resize", aj); removeEventListener("orientationchange", aj); document.documentElement.style.removeProperty("--a2h"); };
+  }, []);
   useEffect(() => { recarregarDados(); const t = setInterval(recarregarDados, 180000); return () => clearInterval(t); }, [recarregarDados]);
   useEffect(() => gravar(`a2_conv_${uid}`, conversas.slice(0, 40)), [conversas, uid]);
 
