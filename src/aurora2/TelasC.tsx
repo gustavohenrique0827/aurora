@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, TrendingUp, Clock, Sparkles, Bell, Plus, ShieldCheck, ArrowRight, Workflow, Bot, MessageSquare, Calendar, Users, RefreshCw } from "lucide-react";
+import { AlertTriangle, TrendingUp, Clock, Sparkles, Bell, Plus, ShieldCheck, ArrowRight, Workflow, Bot, MessageSquare, Calendar, Users, RefreshCw, Settings2, X } from "lucide-react";
 import { useA2 } from "./ctx";
 import { Botao, Caixa, Erro, Esqueleto, Filtros, Linha, Rotulo, Toggle, Topo, Vazio, ic, compacto } from "./ui";
 import { CapivaraPequena } from "./Capivara";
@@ -142,29 +142,58 @@ export function Automacoes() {
 export { Bot, Users, RefreshCw };
 
 const ICONE_AVISO = { aprovacao: ShieldCheck, insight: TrendingUp, aviso: Bell, tarefa: Clock };
+function ha(q?: string): string {
+  if (!q) return "";
+  const m = Math.max(0, Math.round((Date.now() - +new Date(q)) / 60000));
+  return m < 1 ? "agora" : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.floor(m / 60)} h` : `${diaSemanaMes(q)} · ${hora(q)}`;
+}
 export function Avisos() {
-  const a = useA2(); const [f, setF] = useState<"todos" | "novos">("todos");
-  const l = f === "novos" ? a.avisos.filter((x) => !x.lido) : a.avisos;
-  const abrir = (x: (typeof a.avisos)[number]) => {
+  type Fl = "todos" | "novos" | "aprov" | "radar";
+  const a = useA2(); const [f, setF] = useState<Fl>("todos"); const [pref, setPref] = useState(false);
+  const base = a.avisos;
+  const l = base.filter((x) => f === "todos" ? true : f === "novos" ? !x.lido : f === "aprov" ? x.tipo === "aprovacao" : x.tipo === "insight" || x.tipo === "aviso");
+  const abrir = (x: (typeof base)[number]) => {
     a.lerAviso(x.id);
     if (x.tipo === "aprovacao" && x.ref) a.abrirAprovacao(x.ref);
     else if (x.tipo === "insight") a.ir("oportunidade", { id: x.id, cat: "recomendacoes", titulo: x.titulo, texto: x.texto, quando: x.quando, gravidade: x.gravidade });
   };
-  const est = a.notif;
+  const hoje = dia(new Date()); const ontem = dia(new Date(Date.now() - 86400000));
+  const grupos = [["Hoje", (q?: string) => !!q && dia(q) === hoje], ["Ontem", (q?: string) => !!q && dia(q) === ontem], ["Antes", (q?: string) => !q || (dia(q) !== hoje && dia(q) !== ontem)]] as const;
+  const est = a.notif; const pendentes = base.filter((x) => x.tipo === "aprovacao").length;
   return (
     <>
-      <Topo titulo="Avisos" voltar={a.voltar} fim={a.naoLidos > 0 ? <button className="a2-btn t sm" onClick={a.lerTodos}>Marcar como lidos</button> : undefined} />
+      <Topo titulo="Avisos" voltar={a.voltar} fim={<>{a.naoLidos > 0 && <button className="a2-btn t sm" onClick={a.lerTodos}>Marcar como lidos</button>}<button className="a2-ib" aria-label="Preferências de aviso" aria-pressed={pref} onClick={() => setPref((p) => !p)}>{ic(Settings2, 20)}</button></>} />
       <div className="a2-body">
-        <div className="a2-card">
-          <div style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 600 }}><span style={{ color: "var(--ink)" }}>{ic(Bell, 18)}</span>Notificações no celular</div>
-          {est === "ativas" && <span className="a2-note" style={{ fontSize: 14 }}>Ativadas. A Aurora avisa com um pop-up quando aparecer uma aprovação, um risco ou uma oportunidade nova.</span>}
-          {est === "pedir" && <><span className="a2-note" style={{ fontSize: 14 }}>Ative para receber um pop-up do sistema quando a Aurora encontrar algo que precisa de você.</span><Botao onClick={a.ativarNotif}>Ativar notificações</Botao></>}
-          {est === "bloqueada" && <span className="a2-note" style={{ fontSize: 14 }}>Estão bloqueadas neste aparelho. No iPhone: Ajustes → Notificações → Aurora → Permitir notificações.</span>}
-          {est === "indisponivel" && <span className="a2-note" style={{ fontSize: 14 }}>Este navegador não mostra pop-up. No iPhone, abra pelo ícone na Tela de Início (iOS 16.4 ou mais novo).</span>}
-        </div>
-        <Filtros<"todos" | "novos"> itens={[{ id: "todos", nome: "Todos" }, { id: "novos", nome: `Novos${a.naoLidos ? ` (${a.naoLidos})` : ""}` }]} valor={f} mudar={setF} />
-        {!a.dados.carregado ? <Esqueleto /> : l.length === 0 ? <Vazio titulo={f === "novos" ? "Nada novo" : "Sem avisos"} texto="Quando a Aurora encontrar algo no SPY, aparece aqui." estado="assistente" />
-          : l.map((x) => <Linha key={x.id} icone={ICONE_AVISO[x.tipo]} t1={x.titulo} t2={x.texto} tag={x.lido ? undefined : "Novo"} onClick={() => abrir(x)} />)}
+        {est !== "ativas" && (
+          <div className="a2-card">
+            <div style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 600 }}><span style={{ color: "var(--ink)" }}>{ic(Bell, 18)}</span>Pop-ups no celular</div>
+            {est === "pedir" && <><span className="a2-note" style={{ fontSize: 14 }}>Ative para receber um aviso do sistema quando a Aurora encontrar algo que precisa de você.</span><Botao onClick={a.ativarNotif}>Ativar notificações</Botao></>}
+            {est === "bloqueada" && <span className="a2-note" style={{ fontSize: 14 }}>Estão bloqueadas neste aparelho. No iPhone: Ajustes → Notificações → Aurora → Permitir notificações.</span>}
+            {est === "indisponivel" && <span className="a2-note" style={{ fontSize: 14 }}>Este navegador não mostra pop-up. No iPhone, abra pelo ícone na Tela de Início (iOS 16.4 ou mais novo).</span>}
+          </div>
+        )}
+        {pref && (
+          <div className="a2-card">
+            <Rotulo>Quais avisos viram pop-up</Rotulo>
+            {([["aprovacao", "Aprovações pendentes"], ["insight", "Riscos e oportunidades"], ["aviso", "Avisos do SPY"]] as const).map(([k, n]) => <div key={k} className="a2-pair" style={{ alignItems: "center", padding: "6px 0" }}><span>{n}</span><Toggle on={a.npref[k]} mudar={(v) => a.mudarNpref({ [k]: v })} nome={n} /></div>)}
+            <div className="a2-pair" style={{ alignItems: "center", padding: "6px 0" }}><span>Não perturbar das 22h às 7h<br /><small className="a2-note">Os avisos continuam aqui, só sem pop-up.</small></span><Toggle on={a.npref.silencio} mudar={(v) => a.mudarNpref({ silencio: v })} nome="Não perturbar à noite" /></div>
+          </div>
+        )}
+        {pendentes > 0 && f !== "aprov" && <button className="a2-urg" onClick={() => setF("aprov")}>{ic(ShieldCheck, 18)}<span>{pendentes === 1 ? "1 aprovação espera por você" : `${pendentes} aprovações esperam por você`}</span>{ic(ArrowRight, 18)}</button>}
+        <Filtros<Fl> itens={[{ id: "todos", nome: "Todos" }, { id: "novos", nome: `Novos${a.naoLidos ? ` (${a.naoLidos})` : ""}` }, { id: "aprov", nome: "Aprovações" }, { id: "radar", nome: "Radar" }]} valor={f} mudar={setF} />
+        {!a.dados.carregado ? <Esqueleto /> : l.length === 0 ? <Vazio titulo={f === "novos" ? "Tudo lido" : "Sem avisos"} texto={f === "aprov" ? "Nenhum envio espera a sua aprovação." : "Quando a Aurora encontrar algo no SPY, aparece aqui."} estado="resultado" />
+          : grupos.map(([nome, teste]) => { const it = l.filter((x) => teste(x.quando)); return it.length === 0 ? null : (
+            <div key={nome} className="a2-grp"><Rotulo>{nome}</Rotulo>
+              {it.map((x) => (
+                <div key={x.id} className={"a2-crow" + (x.lido ? " lido" : "")}>
+                  <button className="a2-row" onClick={() => abrir(x)}>
+                    <span className="a2-ico">{ic(ICONE_AVISO[x.tipo])}</span>
+                    <span className="tx"><span className="t1">{x.titulo}</span><span className="t2">{[ha(x.quando), x.texto].filter(Boolean).join(" · ")}</span></span>
+                    {!x.lido && <span className="a2-tag">Novo</span>}
+                  </button>
+                  {x.tipo !== "aprovacao" && <button className="a2-ib" aria-label={`Dispensar ${x.titulo}`} onClick={() => a.dispensar(x.id)}>{ic(X, 18)}</button>}
+                </div>))}
+            </div>); })}
       </div>
     </>
   );

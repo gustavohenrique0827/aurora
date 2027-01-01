@@ -269,3 +269,18 @@ html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0
 
 /* Telas sem a barra de vidro (chat, avisos, tarefa): o campo sobe a folga do fim da tela */
 .a2 .a2-screen:not(:has(+ .a2-nav)) .a2-cap { padding-bottom: calc(8px + var(--sab)); }
+
+/* Avisos: faixa dentro do app, urgência e itens lidos */
+.a2-faixa { position: absolute; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 8px); z-index: 40; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; color: var(--text);
+  background: rgba(36, 16, 56, .8); background: color-mix(in srgb, var(--card) 82%, transparent); border: 1px solid var(--ink); border-radius: 20px;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 10px 30px rgb(var(--sh) / .4); animation: a2d .25s ease-out; }
+.a2-faixa .ic { width: 34px; height: 34px; border-radius: 17px; display: grid; place-items: center; background: var(--acc); color: var(--on); flex: none; }
+.a2-faixa .tx { display: flex; flex-direction: column; min-width: 0; }
+.a2-faixa b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.a2-faixa small { color: var(--mute); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes a2d { from { transform: translateY(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
+.a2-urg { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 18px; background: var(--chip); border: 1px solid var(--warn); color: var(--text); font-weight: 600; text-align: left; }
+.a2-urg span { flex: 1; }
+.a2-urg svg:first-child { color: var(--warn); }
+.a2-crow.lido .a2-row { opacity: .72; }
+@media (prefers-reduced-motion: reduce) { .a2-faixa { animation: none; } }

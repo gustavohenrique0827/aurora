@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Home, MessageSquare, ChartColumn, Radar as RadarIco, LayoutGrid } from "lucide-react";
+import { Bell, Home, MessageSquare, ChartColumn, Radar as RadarIco, LayoutGrid } from "lucide-react";
 import type { Perfil } from "../lib/dados";
 import { novoId, criarTarefa } from "../lib/dados";
 import { usePrefs } from "../lib/preferencias";
 import { primeiroNome } from "../lib/auroraChat";
 import { carregarTudo, executarDisparo, perguntarAurora, VAZIO, type Dados2 } from "./dados2";
-import { Ctx, useA2, type A2, type Acao, type Aviso, type Bloco, type Cfg, type Conversa, type Msg, type Papel, type TelaId } from "./ctx";
+import { Ctx, useA2, type A2, type Acao, type Aviso, type PrefNotif, type Bloco, type Cfg, type Conversa, type Msg, type Papel, type TelaId } from "./ctx";
 import { ic, compacto, Capsula } from "./ui";
 import { Splash, PerfilTela, Empresas, ConectarSpy, Inicio, Conversas, Voz, Beneficios } from "./TelasA";
 import { ConversaTela, FolhaAprovacao } from "./TelasB";
@@ -55,6 +55,9 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
   const [menu, setMenu] = useState(false);
   const [lidos, setLidos] = useState<string[]>(() => ler(`a2_lidos_${uid}`, []));
   const [notif, setNotif] = useState(estadoNotif);
+  const [npref, setNpref] = useState<PrefNotif>(() => ({ aprovacao: true, insight: true, aviso: true, silencio: false, ...ler(`a2_np_${uid}`, {}) }));
+  const [disp, setDisp] = useState<string[]>(() => ler(`a2_disp_${uid}`, []));
+  const [faixa, setFaixa] = useState<Aviso | null>(null); const faixaT = useRef<any>(0);
   const [convId, setConvId] = useState<string>(() => "__nova");
   const [rascunho, setRascunho] = useState<Conversa>(nova);
   const [ocupado, setOcupado] = useState(false);
@@ -96,8 +99,8 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
     const l: Aviso[] = [];
     for (const p of dados.aprovacoes) l.push({ id: `a${p.id}`, tipo: "aprovacao", titulo: p.descricao ?? "Disparo aguardando aprovação", texto: p.resumo_interpretado ?? "Precisa da sua aprovação antes de enviar.", quando: p.created_at, ref: p.id, lido: false });
     for (const f of dados.feed) l.push({ id: f.id, tipo: f.tipo, titulo: f.titulo, texto: f.texto.split("\n")[0], quando: f.quando, gravidade: f.gravidade, lido: !!f.lido });
-    return l.map((x) => (lidos.includes(x.id) && x.tipo !== "aprovacao" ? { ...x, lido: true } : x)).sort((a, b) => +new Date(b.quando ?? 0) - +new Date(a.quando ?? 0));
-  }, [dados.aprovacoes, dados.feed, lidos]);
+    return l.filter((x) => x.tipo === "aprovacao" || !disp.includes(x.id)).map((x) => (lidos.includes(x.id) && x.tipo !== "aprovacao" ? { ...x, lido: true } : x)).sort((a, b) => +new Date(b.quando ?? 0) - +new Date(a.quando ?? 0));
+  }, [dados.aprovacoes, dados.feed, lidos, disp]);
   const naoLidos = avisos.filter((x) => !x.lido).length;
   // pop-up do sistema: só para o que chegou depois da última conferência (a primeira carga apenas marca tudo como visto)
   useEffect(() => {
@@ -108,9 +111,15 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
     const novos = avisos.filter((x) => !vistos.includes(x.id) && !x.lido);
     if (novos.length === 0) return;
     gravar(chave, [...ids, ...vistos].filter((v, i, a) => a.indexOf(v) === i).slice(0, 300));
-    if (novos.length === 1) void mostrarNotif(novos[0].titulo, novos[0].texto, novos[0].id);
-    else void mostrarNotif(`${novos.length} avisos novos da Aurora`, novos.slice(0, 3).map((x) => x.titulo).join(" · "), "a2-lote");
-  }, [avisos, dados.carregado, uid]);
+    const h = new Date().getHours(); const quieto = npref.silencio && (h >= 22 || h < 7);
+    const quer = novos.filter((x) => (x.tipo === "aprovacao" ? npref.aprovacao : x.tipo === "insight" ? npref.insight : npref.aviso));
+    if (quer.length === 0 || quieto) return;
+    if (document.visibilityState === "visible") { setFaixa(quer[0]); clearTimeout(faixaT.current); faixaT.current = setTimeout(() => setFaixa(null), 6000); return; }
+    if (quer.length === 1) void mostrarNotif(quer[0].titulo, quer[0].texto, quer[0].id);
+    else void mostrarNotif(`${quer.length} avisos novos da Aurora`, quer.slice(0, 3).map((x) => x.titulo).join(" · "), "a2-lote");
+  }, [avisos, dados.carregado, uid, npref]);
+  // número no ícone do app
+  useEffect(() => { try { const n = navigator as any; if (naoLidos > 0) void n.setAppBadge?.(naoLidos); else void n.clearAppBadge?.(); } catch { /* sem suporte */ } }, [naoLidos]);
 
   const conv = conversas.find((c) => c.id === convId) ?? (convId === "principal" ? princ() : rascunho);
   const salvar = useCallback((c0: Conversa) => {
@@ -196,6 +205,9 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
     definirPapel: (p) => { setPapel(p); gravar(`a2_papel_${uid}`, p); },
     ir, voltar, aba, param: tela.p, conv, conversas, ocupado, erro,
     enviar: (t) => void enviar(t), enviarNova: (t) => void enviar(t, nova()), enviarPrincipal: (t) => void enviar(t, conversas.find((c) => c.id === "principal") ?? princ()),
+    npref, mudarNpref: (p) => setNpref((o) => { const n = { ...o, ...p }; gravar(`a2_np_${uid}`, n); return n; }),
+    dispensar: (id) => setDisp((l) => { const n = [id, ...l].slice(0, 400); gravar(`a2_disp_${uid}`, n); return n; }),
+    abrirAviso: (id) => { const x = avisos.find((y) => y.id === id); if (!x) return; setLidos((l) => { const n = l.includes(id) ? l : [id, ...l].slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }); setFaixa(null); if (x.tipo === "aprovacao" && x.ref) abrirAprovacao(x.ref); else ir("avisos"); },
     lerAviso: (id) => setLidos((l) => { const n = l.includes(id) ? l : [id, ...l].slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }), lerTodos: () => setLidos((l) => { const n = [...avisos.map((x) => x.id), ...l].filter((v, i, a) => a.indexOf(v) === i).slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }),
     reunioes, avisos, naoLidos, notif, ativarNotif: () => { void pedirNotif().then((e) => { setNotif(e); aviso(e === "ativas" ? "Notificações ativadas." : e === "bloqueada" ? "O iPhone bloqueou as notificações. Ative em Ajustes." : "Este aparelho não aceita notificações aqui."); }); },
     abrirPrincipal: () => { setConvId("principal"); setMenu(false); ir("conversa"); }, menu, abrirMenu: () => setMenu(true), fecharMenu: () => setMenu(false), fazer: (a) => void fazer(a), abrirAssunto,
@@ -206,7 +218,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
     cfg, mudarCfg, aviso, sair: onSair, apro, abrirAprovacao, fecharAprovacao: () => setApro(null), aprovarEnviar: () => void aprovarEnviar(),
     tema: prefs.tema === "claro" ? "claro" : "escuro", mudarTema: (t) => { mudar({ tema: t }); aviso(`Tema ${t === "claro" ? "claro" : "escuro"} aplicado.`); },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [perfil, dados, tasks, papel, tela, conv, conversas, menu, reunioes, avisos, naoLidos, notif, ocupado, erro, cfg, apro, prefs.tema, enviar, fazer, mudarCfg, abrirAprovacao, aprovarEnviar]);
+  }), [perfil, dados, tasks, papel, tela, conv, conversas, menu, npref, reunioes, avisos, naoLidos, notif, ocupado, erro, cfg, apro, prefs.tema, enviar, fazer, mudarCfg, abrirAprovacao, aprovarEnviar]);
 
   const nome = primeiroNome(perfil.nome);
   const T = tela.id;
@@ -250,6 +262,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
         )}
         {menu && <Lateral />}
         {apro && <FolhaAprovacao />}
+        {faixa && <button className="a2-faixa" onClick={() => valor.abrirAviso(faixa.id)} aria-label={`Aviso: ${faixa.titulo}`}><span className="ic">{ic(Bell, 18)}</span><span className="tx"><b>{faixa.titulo}</b><small>{faixa.texto}</small></span></button>}
         {toast && <div className="a2-toast" role="status">{toast}</div>}
       </div></div>
     </Ctx.Provider>
