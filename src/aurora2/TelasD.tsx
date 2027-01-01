@@ -9,7 +9,7 @@ import { diaSemanaMes } from "../lib/tempo";
 const ITENS = [
   { id: "empresas", i: Building2, n: "Empresas" }, { id: "agentes", i: Bot, n: "Agentes" }, { id: "tarefas", i: Check, n: "Tarefas e aprovações" },
   { id: "playbooks", i: Library, n: "Playbooks e biblioteca" }, { id: "automacoes", i: Workflow, n: "Automações" }, { id: "conexoes", i: Link2, n: "Conexões" },
-  { id: "memoria", i: Brain, n: "Memória da Aurora" }, { id: "uso", i: Gauge, n: "Plano e uso" }, { id: "equipe", i: Users, n: "Equipe e permissões" }, { id: "configuracoes", i: Sun, n: "Configurações" },
+  { id: "memoria", i: Brain, n: "Memória da Aurora" }, { id: "uso", i: Gauge, n: "Plano e uso" }, { id: "equipe", i: Users, n: "Equipe e permissões" }, { id: "configuracoes", i: Sun, n: "Configurações" }, { id: "conta", i: UserRound, n: "Conta e segurança" },
 ];
 const PAPEL: Record<string, string> = { proprietario: "Proprietário", gestor: "Gestor", vendedor: "Vendedor", consultor: "Consultor" };
 export function Mais() {
@@ -20,7 +20,7 @@ export function Mais() {
       <div className="a2-body">
         <Linha icone={UserRound} t1={a.perfil.nome || "Você"} t2={`${a.papel ? PAPEL[a.papel] : "Usuário"} · ${a.dados.empresa?.nome ?? "Sua empresa"}`}
           fim={<button className="a2-tag" aria-label="Trocar tema" onClick={() => a.mudarTema(a.tema === "claro" ? "escuro" : "claro")}>{a.tema === "claro" ? "Claro" : "Dark"}</button>} />
-        <div>{ITENS.map((x) => <button key={x.id} className="a2-li" onClick={() => a.abrirAssunto(x.id)}>{ic(x.i, 20)}<span>{x.n}</span><span style={{ flex: "none", color: "var(--mute)" }}>{ic(ChevronRight, 20)}</span></button>)}</div>
+        <div>{ITENS.map((x) => <button key={x.id} className="a2-li" onClick={() => (x.id === "conta" ? a.ir("conta") : a.abrirAssunto(x.id))}>{ic(x.i, 20)}<span>{x.n}</span><span style={{ flex: "none", color: "var(--mute)" }}>{ic(ChevronRight, 20)}</span></button>)}</div>
         <Botao t="t" onClick={a.sair}>Sair</Botao>
       </div>
     </>

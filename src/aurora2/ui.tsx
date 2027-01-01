@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowLeft, ChevronRight, Plus, Mic, Send, Bell, Check } from "lucide-react";
+import { Share2, ArrowLeft, ChevronRight, Plus, Mic, Send, Bell, Check } from "lucide-react";
 import { CapivaraPequena, type Estado } from "./Capivara";
 
 export const SW = 1.8;
@@ -67,12 +67,13 @@ export const real = (n: number) => n.toLocaleString("pt-BR", { style: "currency"
 export const compacto = (n: number) => (Math.abs(n) >= 1e6 ? `R$ ${(n / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi` : Math.abs(n) >= 1e4 ? `R$ ${Math.round(n / 1e3)} mil` : real(n));
 
 /** Cabeçalho das telas de conversa: voltar, capivara pequena, nome, estado e sino. */
-export function TopoChat({ sub, voltar, sino, estado }: { sub: string; voltar?: () => void; sino?: () => void; estado?: Estado }) {
+export function TopoChat({ sub, voltar, sino, estado, compartilhar }: { sub: string; voltar?: () => void; sino?: () => void; estado?: Estado; compartilhar?: () => void }) {
   return (
     <div className="a2-top">
       {voltar && <button className="a2-ib" onClick={voltar} aria-label="Voltar">{ic(ArrowLeft)}</button>}
       <span className="av"><CapivaraPequena estado={estado} tamanho={40} /></span>
       <div className="tt"><b>Aurora</b><span>{sub}</span></div>
+      {compartilhar && <button className="a2-ib" aria-label="Compartilhar conversa" onClick={compartilhar}>{ic(Share2, 20)}</button>}
       <button className="a2-ib" aria-label="Avisos" onClick={sino}>{ic(Bell, 20)}</button>
     </div>
   );

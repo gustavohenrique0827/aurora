@@ -3,7 +3,7 @@ import type { Perfil } from "../lib/dados";
 import type { Dados2 } from "./dados2";
 import type { Estado } from "./Capivara";
 
-export type TelaId = "splash" | "perfil" | "empresas" | "conectar" | "inicio" | "conversa" | "conversas" | "voz" | "radar" | "oportunidade" | "analises" | "tarefas" | "automacoes" | "mais" | "agentes" | "playbooks" | "memoria" | "conexoes" | "uso" | "avisos";
+export type TelaId = "splash" | "perfil" | "empresas" | "conectar" | "inicio" | "conversa" | "conversas" | "voz" | "radar" | "oportunidade" | "analises" | "tarefas" | "automacoes" | "mais" | "agentes" | "playbooks" | "memoria" | "conexoes" | "uso" | "avisos" | "tarefa" | "conta";
 export type Acao = { nome: string; fazer: string; p?: any };
 export type Bloco =
   | { k: "kpis"; itens: { v: string; l: string }[] }
@@ -24,7 +24,7 @@ export interface A2 {
   papel: Papel | null; definirPapel: (p: Papel) => void;
   ir: (t: TelaId, p?: any) => void; voltar: () => void; aba: (t: TelaId) => void; param: any;
   conv: Conversa; conversas: Conversa[]; ocupado: boolean; erro: string | null;
-  enviar: (t: string) => void; enviarNova: (t: string) => void; enviarPrincipal: (t: string) => void; abrirPrincipal: () => void; menu: boolean; avisos: Aviso[]; naoLidos: number; lerAviso: (id: string) => void; lerTodos: () => void; notif: "ativas" | "pedir" | "bloqueada" | "indisponivel"; ativarNotif: () => void; abrirMenu: () => void; fecharMenu: () => void; fazer: (a: Acao) => void; abrirAssunto: (id: string) => void; novaConversa: () => void; abrirConversa: (id: string) => void; apagarConversa: (id: string) => void; renomearConversa: (id: string, titulo: string) => void;
+  enviar: (t: string) => void; enviarNova: (t: string) => void; enviarPrincipal: (t: string) => void; abrirPrincipal: () => void; menu: boolean; reunioes: any[]; avisos: Aviso[]; naoLidos: number; lerAviso: (id: string) => void; lerTodos: () => void; notif: "ativas" | "pedir" | "bloqueada" | "indisponivel"; ativarNotif: () => void; abrirMenu: () => void; fecharMenu: () => void; fazer: (a: Acao) => void; abrirAssunto: (id: string) => void; novaConversa: () => void; abrirConversa: (id: string) => void; apagarConversa: (id: string) => void; renomearConversa: (id: string, titulo: string) => void;
   cfg: Cfg; mudarCfg: (k: keyof Cfg, v: boolean) => void;
   aviso: (m: string) => void; sair: () => void;
   apro: { id: string; d: any } | null; abrirAprovacao: (id?: string) => void; fecharAprovacao: () => void; aprovarEnviar: () => void;

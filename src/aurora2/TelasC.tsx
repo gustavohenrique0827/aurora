@@ -100,7 +100,7 @@ export function Analises() {
 }
 
 export function Tarefas() {
-  const a = useA2(); type F = "minhas" | "time" | "aprov" | "feitas"; const [f, setF] = useState<F>("minhas");
+  const a = useA2(); type F = "minhas" | "time" | "agenda" | "aprov" | "feitas"; const [f, setF] = useState<F>("minhas");
   const [novo, setNovo] = useState<string | null>(null); const hoje = dia(new Date()); const amanha = dia(new Date(Date.now() + 86400000));
   const eu = a.perfil.colaboradorId;
   const l = a.tarefas.filter((t) => f === "feitas" ? t.status === "Concluída" : t.status !== "Concluída" && (f === "minhas" ? !eu || t.assigned_to === eu : f === "time" ? t.assigned_to !== eu : false));
@@ -111,12 +111,12 @@ export function Tarefas() {
     <>
       <Topo titulo="Tarefas" voltar={a.voltar} fim={<button className="a2-ib" aria-label="Nova tarefa" onClick={() => setNovo("")}>{ic(Plus)}</button>} />
       <div className="a2-body">
-        <Filtros<F> itens={[{ id: "minhas", nome: "Minhas" }, { id: "time", nome: "Do time" }, { id: "aprov", nome: "Aprovações" }, { id: "feitas", nome: "Concluídas" }]} valor={f} mudar={setF} />
+        <Filtros<F> itens={[{ id: "minhas", nome: "Minhas" }, { id: "time", nome: "Do time" }, { id: "agenda", nome: "Agenda" }, { id: "aprov", nome: "Aprovações" }, { id: "feitas", nome: "Concluídas" }]} valor={f} mudar={setF} />
         {novo !== null && <div className="a2-inp"><input autoFocus placeholder="Nome da tarefa" aria-label="Nome da tarefa" value={novo} onChange={(e) => setNovo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void criar()} /><button className="a2-btn p sm" onClick={() => void criar()}>Criar</button></div>}
-        {f === "aprov" ? (a.dados.aprovacoes.length === 0 ? <Vazio titulo="Nada para aprovar" texto="Quando a Aurora preparar um envio, ele aparece aqui." estado="resultado" /> : null)
+        {f === "agenda" ? <Agenda prazo={prazo} /> : f === "aprov" ? (a.dados.aprovacoes.length === 0 ? <Vazio titulo="Nada para aprovar" texto="Quando a Aurora preparar um envio, ele aparece aqui." estado="resultado" /> : null)
           : l.length === 0 ? <Vazio titulo="Nada por aqui" texto="Nenhuma tarefa neste filtro." estado="resultado" /> : l.map((t) => {
             const feita = t.status === "Concluída";
-            return <button key={t.id} className="a2-row" onClick={() => void marcar(t)} aria-pressed={feita}><Caixa on={feita} /><span className="tx"><span className="t1">{t.title}</span><span className="t2" style={{ color: "var(--ink)" }}>{t.due_date ? prazo(t.due_date) : "Sem prazo"}</span></span></button>;
+            return <div key={t.id} className="a2-crow"><button className="a2-ib" onClick={() => void marcar(t)} aria-pressed={feita} aria-label={feita ? "Reabrir tarefa" : "Concluir tarefa"}><Caixa on={feita} /></button><button className="a2-row" onClick={() => a.ir("tarefa", t)}><span className="tx"><span className="t1">{t.title}</span><span className="t2" style={{ color: "var(--ink)" }}>{t.due_date ? prazo(t.due_date) : "Sem prazo"}</span></span></button></div>;
           })}
         {(a.dados.aprovacoes.length > 0 || a.dados.auditoria.length > 0) && <><Rotulo>Feito pela Aurora</Rotulo>{a.dados.aprovacoes.map((p) => <Linha key={p.id} icone={ShieldCheck} t1={p.descricao ?? "Disparo de mensagens"} t2="Aguardando sua aprovação" onClick={() => a.abrirAprovacao(p.id)} />)}{a.dados.auditoria.slice(0, 8).map((x) => <Linha key={x.id} icone={Bot} t1={`A Aurora ${acaoLegivel(x.action)}`} t2={`${diaSemanaMes(x.created_at)} · ${hora(x.created_at)}`} />)}</>}
       </div>
@@ -165,6 +165,42 @@ export function Avisos() {
         <Filtros<"todos" | "novos"> itens={[{ id: "todos", nome: "Todos" }, { id: "novos", nome: `Novos${a.naoLidos ? ` (${a.naoLidos})` : ""}` }]} valor={f} mudar={setF} />
         {!a.dados.carregado ? <Esqueleto /> : l.length === 0 ? <Vazio titulo={f === "novos" ? "Nada novo" : "Sem avisos"} texto="Quando a Aurora encontrar algo no SPY, aparece aqui." estado="assistente" />
           : l.map((x) => <Linha key={x.id} icone={ICONE_AVISO[x.tipo]} t1={x.titulo} t2={x.texto} tag={x.lido ? undefined : "Novo"} onClick={() => abrir(x)} />)}
+      </div>
+    </>
+  );
+}
+
+function Agenda({ prazo }: { prazo: (d: string) => string }) {
+  const a = useA2();
+  type It = { id: string; t: string; quando: string; reu: boolean; tarefa?: any };
+  const it: It[] = [
+    ...a.reunioes.map((r: any) => ({ id: `r${r.id}`, t: `Reunião com ${r.leadName ?? r.companyName ?? "lead"}`, quando: r.scheduledAt, reu: true })),
+    ...a.tarefas.filter((x) => x.status !== "Concluída" && x.due_date).map((x) => ({ id: `t${x.id}`, t: x.title, quando: x.due_date, reu: false, tarefa: x })),
+  ].sort((x, y) => +new Date(x.quando) - +new Date(y.quando)).slice(0, 40);
+  if (it.length === 0) return <Vazio titulo="Agenda livre" texto="Reuniões e tarefas com prazo aparecem aqui, por dia." estado="resultado" />;
+  const dias = [...new Set(it.map((x) => dia(x.quando)))];
+  const hoje = dia(new Date()); const amanha = dia(new Date(Date.now() + 86400000));
+  return <>{dias.map((d) => <div key={d} className="a2-grp"><Rotulo>{d === hoje ? "Hoje" : d === amanha ? "Amanhã" : d < hoje ? `Atrasadas · ${diaSemanaMes(d)}` : diaSemanaMes(d)}</Rotulo>
+    {it.filter((x) => dia(x.quando) === d).map((x) => <Linha key={x.id} icone={x.reu ? Users : Clock} t1={x.t} t2={`${hora(x.quando)}${x.reu ? " · Reunião" : " · Tarefa"}`} onClick={x.tarefa ? () => a.ir("tarefa", x.tarefa) : undefined} />)}</div>)}</>;
+}
+
+export function TarefaDetalhe() {
+  const a = useA2(); const t = a.param as any;
+  const atual = a.tarefas.find((x) => x.id === t?.id) ?? t;
+  if (!atual) return <><Topo titulo="Tarefa" voltar={a.voltar} /><Vazio titulo="Tarefa não encontrada" texto="Volte para a lista de tarefas." /></>;
+  const feita = atual.status === "Concluída";
+  const alternar = async () => { const e = await marcarTarefa(atual.id, !feita); if (e) a.aviso(e); else { a.recarregarTarefas(); a.aviso(feita ? "Tarefa reaberta." : "Tarefa concluída."); a.voltar(); } };
+  const linhas: [string, string][] = [["Status", atual.status ?? "Em Aberto"], ["Prioridade", atual.priority ?? "Não definida"], ["Prazo", atual.due_date ? `${diaSemanaMes(atual.due_date)}, ${hora(atual.due_date)}` : "Sem prazo"], ["Responsável", atual.assigned_to && atual.assigned_to === a.perfil.colaboradorId ? "Você" : atual.assigned_to ? "Outra pessoa do time" : "Sem responsável"], ["Registro", "SPY CRM"]];
+  return (
+    <>
+      <Topo titulo="Tarefa" voltar={a.voltar} />
+      <div className="a2-body">
+        <div style={{ display: "flex", gap: 8 }}><span className="a2-tag">{feita ? "Concluída" : "Aberta"}</span><span className="a2-tag">SPY CRM</span></div>
+        <h2 style={{ fontSize: 24, fontWeight: 800 }}>{atual.title}</h2>
+        {atual.description && <div className="a2-card"><Rotulo>Descrição</Rotulo><span style={{ whiteSpace: "pre-wrap" }}>{atual.description}</span></div>}
+        <div className="a2-card">{linhas.map(([k, v]) => <div key={k} className="a2-pair" style={{ padding: "8px 0", borderBottom: "1px solid var(--line)", fontSize: 14 }}><span className="a2-note" style={{ fontSize: 14 }}>{k}</span><b style={{ fontWeight: 600, textAlign: "right" }}>{v}</b></div>)}</div>
+        <Botao onClick={() => void alternar()}>{feita ? "Reabrir tarefa" : "Marcar como concluída"}</Botao>
+        <Botao t="s" onClick={() => a.enviarNova(`Me ajude a resolver esta tarefa: ${atual.title}`)}>Pedir ajuda à Aurora</Botao>
       </div>
     </>
   );

@@ -9,14 +9,15 @@ import { Ctx, useA2, type A2, type Acao, type Aviso, type Bloco, type Cfg, type 
 import { ic, compacto, Capsula } from "./ui";
 import { Splash, PerfilTela, Empresas, ConectarSpy, Inicio, Conversas, Voz } from "./TelasA";
 import { ConversaTela, FolhaAprovacao } from "./TelasB";
-import { Radar, Oportunidade, Analises, Tarefas, Automacoes, Avisos } from "./TelasC";
+import { Radar, Oportunidade, Analises, Tarefas, Automacoes, Avisos, TarefaDetalhe } from "./TelasC";
+import { Conta } from "./Conta";
 import { Mais, Agentes, Playbooks, Memoria, Conexoes, Uso } from "./TelasD";
 import { Lateral } from "./Lateral";
 import { estadoNotif, pedirNotif, mostrarNotif } from "./notif";
 import "./a2.css";
 
 const ABAS: { id: TelaId; nome: string; i: any }[] = [{ id: "inicio", nome: "Início", i: Home }, { id: "conversas", nome: "Chat", i: MessageSquare }, { id: "analises", nome: "Análises", i: ChartColumn }, { id: "radar", nome: "Radar", i: RadarIco }, { id: "mais", nome: "Mais", i: LayoutGrid }];
-const COM_BARRA = new Set<TelaId>(["inicio", "conversas", "analises", "radar", "mais", "tarefas", "automacoes", "agentes", "playbooks", "memoria", "conexoes", "uso", "oportunidade"]);
+const COM_BARRA = new Set<TelaId>(["inicio", "conversas", "analises", "radar", "mais", "tarefas", "automacoes", "agentes", "playbooks", "memoria", "conexoes", "uso", "oportunidade", "conta"]);
 const BARRA_ATIVA: Partial<Record<TelaId, TelaId>> = { tarefas: "mais", automacoes: "mais", agentes: "mais", playbooks: "mais", memoria: "mais", conexoes: "mais", uso: "mais", oportunidade: "radar" };
 
 const ler = <T,>(k: string, f: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } };
@@ -41,7 +42,7 @@ function CampoAurora() {
   const a = useA2(); const [t, setT] = useState("");
   return <Capsula valor={t} mudar={setT} ocupado={a.ocupado} enviar={() => { a.enviarPrincipal(t); setT(""); }} voz={() => a.ir("voz")} />;
 }
-export default function Aurora2({ perfil, tasks, recarregar, onSair }: { perfil: Perfil; tasks: any[]; reunioes: any[]; recarregar: () => void; onSair: () => void }) {
+export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }: { perfil: Perfil; tasks: any[]; reunioes: any[]; recarregar: () => void; onSair: () => void }) {
   const { prefs, mudar } = usePrefs();
   const uid = perfil.id;
   const [dados, setDados] = useState<Dados2>(VAZIO);
@@ -195,7 +196,7 @@ export default function Aurora2({ perfil, tasks, recarregar, onSair }: { perfil:
     ir, voltar, aba, param: tela.p, conv, conversas, ocupado, erro,
     enviar: (t) => void enviar(t), enviarNova: (t) => void enviar(t, nova()), enviarPrincipal: (t) => void enviar(t, conversas.find((c) => c.id === "principal") ?? princ()),
     lerAviso: (id) => setLidos((l) => { const n = l.includes(id) ? l : [id, ...l].slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }), lerTodos: () => setLidos((l) => { const n = [...avisos.map((x) => x.id), ...l].filter((v, i, a) => a.indexOf(v) === i).slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }),
-    avisos, naoLidos, notif, ativarNotif: () => { void pedirNotif().then((e) => { setNotif(e); aviso(e === "ativas" ? "Notificações ativadas." : e === "bloqueada" ? "O iPhone bloqueou as notificações. Ative em Ajustes." : "Este aparelho não aceita notificações aqui."); }); },
+    reunioes, avisos, naoLidos, notif, ativarNotif: () => { void pedirNotif().then((e) => { setNotif(e); aviso(e === "ativas" ? "Notificações ativadas." : e === "bloqueada" ? "O iPhone bloqueou as notificações. Ative em Ajustes." : "Este aparelho não aceita notificações aqui."); }); },
     abrirPrincipal: () => { setConvId("principal"); setMenu(false); ir("conversa"); }, menu, abrirMenu: () => setMenu(true), fecharMenu: () => setMenu(false), fazer: (a) => void fazer(a), abrirAssunto,
     novaConversa: () => { setRascunho(nova()); setConvId("__nova"); setMenu(false); ir("conversa"); },
     abrirConversa: (id) => { setConvId(id); setMenu(false); ir("conversa"); },
@@ -204,7 +205,7 @@ export default function Aurora2({ perfil, tasks, recarregar, onSair }: { perfil:
     cfg, mudarCfg, aviso, sair: onSair, apro, abrirAprovacao, fecharAprovacao: () => setApro(null), aprovarEnviar: () => void aprovarEnviar(),
     tema: prefs.tema === "claro" ? "claro" : "escuro", mudarTema: (t) => { mudar({ tema: t }); aviso(`Tema ${t === "claro" ? "claro" : "escuro"} aplicado.`); },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [perfil, dados, tasks, papel, tela, conv, conversas, menu, avisos, naoLidos, notif, ocupado, erro, cfg, apro, prefs.tema, enviar, fazer, mudarCfg, abrirAprovacao, aprovarEnviar]);
+  }), [perfil, dados, tasks, papel, tela, conv, conversas, menu, reunioes, avisos, naoLidos, notif, ocupado, erro, cfg, apro, prefs.tema, enviar, fazer, mudarCfg, abrirAprovacao, aprovarEnviar]);
 
   const nome = primeiroNome(perfil.nome);
   const T = tela.id;
@@ -235,6 +236,8 @@ export default function Aurora2({ perfil, tasks, recarregar, onSair }: { perfil:
           {T === "conexoes" && <Conexoes />}
           {T === "uso" && <Uso />}
           {T === "avisos" && <Avisos />}
+          {T === "tarefa" && <TarefaDetalhe />}
+          {T === "conta" && <Conta />}
           {!SEM_CAMPO.has(T) && <CampoAurora />}
         </div>
         {COM_BARRA.has(T) && (
