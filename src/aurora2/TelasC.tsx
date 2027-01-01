@@ -4,6 +4,7 @@ import { useA2 } from "./ctx";
 import { Botao, Caixa, Erro, Esqueleto, Filtros, Linha, Rotulo, Toggle, Topo, Vazio, ic, compacto } from "./ui";
 import { CapivaraPequena } from "./Capivara";
 import { marcarTarefa, criarTarefa } from "../lib/dados";
+import { acaoLegivel } from "./dados2";
 import { diaSemanaMes, dia, hora } from "../lib/tempo";
 
 type Cat = "oportunidades" | "riscos" | "pendencias" | "recomendacoes";
@@ -117,7 +118,7 @@ export function Tarefas() {
             const feita = t.status === "Concluída";
             return <button key={t.id} className="a2-row" onClick={() => void marcar(t)} aria-pressed={feita}><Caixa on={feita} /><span className="tx"><span className="t1">{t.title}</span><span className="t2" style={{ color: "var(--ink)" }}>{t.due_date ? prazo(t.due_date) : "Sem prazo"}</span></span></button>;
           })}
-        {a.dados.aprovacoes.length > 0 && <><Rotulo>Feito pela Aurora</Rotulo>{a.dados.aprovacoes.map((p) => <Linha key={p.id} icone={ShieldCheck} t1={p.descricao ?? "Disparo de mensagens"} t2="Aguardando sua aprovação" onClick={() => a.abrirAprovacao(p.id)} />)}</>}
+        {(a.dados.aprovacoes.length > 0 || a.dados.auditoria.length > 0) && <><Rotulo>Feito pela Aurora</Rotulo>{a.dados.aprovacoes.map((p) => <Linha key={p.id} icone={ShieldCheck} t1={p.descricao ?? "Disparo de mensagens"} t2="Aguardando sua aprovação" onClick={() => a.abrirAprovacao(p.id)} />)}{a.dados.auditoria.slice(0, 8).map((x) => <Linha key={x.id} icone={Bot} t1={`A Aurora ${acaoLegivel(x.action)}`} t2={`${diaSemanaMes(x.created_at)} · ${hora(x.created_at)}`} />)}</>}
       </div>
     </>
   );

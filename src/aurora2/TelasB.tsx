@@ -4,6 +4,7 @@ import { useA2, type Bloco, type Msg } from "./ctx";
 import { Botao, Capsula, Linha, Folha, Toggle, TopoChat, Rotulo, ic } from "./ui";
 import { CapivaraGrande, CapivaraPequena } from "./Capivara";
 import { trechosDaResposta } from "../lib/auroraChat";
+import { planoNome, whatsConectados } from "./dados2";
 
 const Texto = ({ t }: { t: string }) => <>{trechosDaResposta(t).map((x, i) => (x.negrito ? <b key={i}>{x.texto}</b> : <span key={i}>{x.texto}</span>))}</>;
 const iconeKpi = (l: string) => (/lead|quent/i.test(l) ? Users : /convers|resultado/i.test(l) ? Target : ChartColumn);
@@ -32,7 +33,7 @@ export function BlocoView({ b }: { b: Bloco }) {
     case "conexao": return (
       <>
         <Linha icone={Link2} t1="SPY CRM" t2="Conexão · essencial" tag="Conectado" />
-        <Linha icone={MessageSquare} t1="WhatsApp" t2={d.canais.length ? "Conexão · essencial" : "Conexão · falta conectar no SPY"} tag={d.canais.length ? "Conectado" : "Pendente"} />
+        <Linha icone={MessageSquare} t1="WhatsApp" t2={whatsConectados(d.canais).total ? `${whatsConectados(d.canais).ok} de ${whatsConectados(d.canais).total} número(s) conectado(s)` : "Conexão · falta conectar no SPY"} tag={whatsConectados(d.canais).ok ? "Conectado" : whatsConectados(d.canais).total ? "Desconectado" : "Pendente"} />
         <Linha icone={Calendar} t1="Google Calendar" t2="Conexão · planejada" tag="Planejado" />
       </>);
     case "memoria": return (
@@ -41,11 +42,11 @@ export function BlocoView({ b }: { b: Bloco }) {
           <div key={m.id} style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><span style={{ flex: 1 }}><span className="a2-note" style={{ display: "block" }}>{ROT(m.category)}</span><b style={{ fontWeight: 600 }}>{m.content}</b></span><span className="a2-tag">{m.is_platform_wide ? "Padrão" : "Empresa"}</span></div>))}
       </div>);
     case "uso": return (
-      <div className="a2-card"><Rotulo>Plano {d.empresa?.plano ?? "—"} · uso</Rotulo>
+      <div className="a2-card"><Rotulo>Plano {planoNome(d.empresa?.plano)} · uso</Rotulo>
         {[["Hoje", d.usoSemana[d.usoSemana.length - 1]?.tokens ?? 0], ["Esta semana", d.usoSemana.reduce((s, x) => s + x.tokens, 0)], ["Este mês", d.usoTotalMes]].map(([n, v]) => <div key={n as string} className="a2-pair"><span>{n}</span><b>{mil(v as number)} tokens</b></div>)}
       </div>);
     case "agentes": return <>{d.agentes.length === 0 ? <div className="a2-card"><span className="a2-note">Nenhum agente cadastrado no SPY.</span></div> : d.agentes.slice(0, 5).map((g) => <Linha key={g.id} icone={Bot} t1={g.name} t2={g.role ?? g.description ?? ""} tag={g.active ? "Ativa" : "Pausada"} />)}</>;
-    case "empresa": return <Linha icone={Building2} t1={d.empresa?.nome ?? "Sua empresa"} t2={d.empresa?.plano ? `Plano ${d.empresa.plano}` : "Empresa ativa"} tag="Atual" />;
+    case "empresa": return <Linha icone={Building2} t1={d.empresa?.nome ?? "Sua empresa"} t2={d.empresa?.plano ? `Plano ${planoNome(d.empresa.plano)}` : "Empresa ativa"} tag="Atual" />;
   }
 }
 

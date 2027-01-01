@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Building2, Bot, Check, Library, Workflow, Link2, Brain, Gauge, Users, Sun, MessageSquare, Calendar, Mail, Folder, LayoutGrid, UserRound, ChevronRight, Plus, Trash2, Zap, Target, ChartColumn, RefreshCw, TrendingUp, Radar as R } from "lucide-react";
 import { useA2 } from "./ctx";
 import { ASSUNTOS } from "./Aurora2";
-import { esquecerMemoria } from "./dados2";
-import { Botao, Filtros, Linha, Topo, Vazio, ic, Rotulo, real } from "./ui";
+import { esquecerMemoria, planoNome, whatsConectados } from "./dados2";
+import { Botao, Esqueleto, Filtros, Linha, Topo, Vazio, ic, Rotulo, real } from "./ui";
 import { diaSemanaMes } from "../lib/tempo";
 
 const ITENS = [
@@ -33,14 +33,16 @@ const DESIGN = [
 ];
 export function Agentes() {
   const a = useA2(); const reais = a.dados.agentes;
+  const faltam = DESIGN.filter((g) => !g.ativa && !reais.some((x) => g.chave.test(x.name)));
   return (
     <>
       <Topo titulo="Agentes" voltar={a.voltar} />
       <div className="a2-body">
         <p className="a2-muted" style={{ margin: 0 }}>Você fala com a Aurora. Ela aciona o especialista certo por trás.</p>
-        {DESIGN.map((g) => { const r = reais.find((x) => g.chave.test(x.name)); const st = g.ativa ? "Ativa" : r ? (r.active ? "Ativa" : "Pausada") : "Proposto";
-          return <Linha key={g.n} icone={g.i} t1={g.n} t2={g.d} tag={st} onClick={() => a.enviarNova(`Me explique o que o agente ${g.n} faz e quais permissões ele tem`)} />; })}
-        {reais.filter((x) => !DESIGN.some((g) => g.chave.test(x.name))).map((x) => <Linha key={x.id} icone={Bot} t1={x.name} t2={x.role ?? x.description ?? ""} tag={x.active ? "Ativa" : "Pausada"} />)}
+        <Linha icone={Bot} t1="Aurora Central" t2="Coordenação e inteligência geral" tag="Ativa" onClick={() => a.enviarNova("Me explique o que a Aurora Central faz")} />
+        {!a.dados.carregado && <Esqueleto n={3} />}
+        {reais.map((x) => <Linha key={x.id} icone={Bot} t1={x.name} t2={[x.role ?? x.description, x.last_execution_at ? `última execução ${diaSemanaMes(x.last_execution_at)}` : ""].filter(Boolean).join(" · ")} tag={x.active ? "Ativa" : "Pausada"} onClick={() => a.enviarNova(`Me explique o que o agente ${x.name} faz e quais permissões ele tem`)} />)}
+        {faltam.length > 0 && <><Rotulo>Propostos</Rotulo>{faltam.map((g) => <Linha key={g.n} icone={g.i} t1={g.n} t2={g.d} tag="Proposto" />)}</>}
         <p className="a2-note">Cada agente tem ficha com função, fontes, permissões e histórico.</p>
       </div>
     </>
@@ -69,6 +71,7 @@ type N = "Tudo" | "Pessoal" | "Empresarial" | "Projetos";
 export function Memoria() {
   const a = useA2(); const [n, setN] = useState<N>("Tudo");
   const nivel = (c: string): N => (/pessoal|prefer/i.test(c ?? "") ? "Pessoal" : /projeto/i.test(c ?? "") ? "Projetos" : "Empresarial");
+  const CAT: Record<string, string> = { correcao_erro: "Correção", vendas_abordagem: "Abordagem de vendas", vendas_geral_abordagem: "Abordagem de vendas", vendas_tom: "Tom de voz", vendas_geral_tom: "Tom de voz" };
   const l = a.dados.memoria.filter((m) => n === "Tudo" || nivel(m.category) === n);
   const ROT: Record<string, string> = { Pessoal: "Pessoal", Empresarial: "Empresa", Projetos: "Projeto" };
   return (
@@ -77,7 +80,7 @@ export function Memoria() {
       <div className="a2-body">
         <Filtros<N> itens={(["Tudo", "Pessoal", "Empresarial", "Projetos"] as N[]).map((x) => ({ id: x, nome: x }))} valor={n} mudar={setN} />
         {l.length === 0 ? <Vazio titulo="Nada guardado aqui" texto="Quando eu aprender algo útil neste nível, aparece aqui com a origem." estado="assistente" />
-          : l.map((m) => <Linha key={m.id} icone={Brain} t1={m.content} t2={m.is_platform_wide ? "Origem: padrão da Aurora" : "Origem: aprendido com a sua empresa"} tag={ROT[nivel(m.category)]} onClick={() => a.enviarNova(`Quero corrigir esta memória: ${m.content}`)} fim={<button className="a2-ib" aria-label="Esquecer este item" onClick={async (e) => { e.stopPropagation(); if (!confirm(`Esquecer este item?\n\n${m.content}`)) return; const er = await esquecerMemoria(m.id); a.aviso(er ?? "Pronto, esqueci esse item."); if (!er) a.recarregarDados(); }}>{ic(Trash2, 20)}</button>} />)}
+          : l.map((m) => <Linha key={m.id} icone={Brain} t1={m.content} t2={m.is_platform_wide ? "Origem: padrão da Aurora" : "Origem: aprendido com a sua empresa"} tag={CAT[m.category] ?? ROT[nivel(m.category)]} onClick={() => a.enviarNova(`Quero corrigir esta memória: ${m.content}`)} fim={!a.perfil.isAdmin ? undefined : <button className="a2-ib" aria-label="Esquecer este item" onClick={async (e) => { e.stopPropagation(); if (!confirm(`Esquecer este item?\n\n${m.content}`)) return; const er = await esquecerMemoria(m.id); a.aviso(er ?? "Pronto, esqueci esse item."); if (!er) a.recarregarDados(); }}>{ic(Trash2, 20)}</button>} />)}
         <p className="a2-note">Cada item mostra de onde veio: conversa no app, WhatsApp ou SPY. Você pode corrigir e excluir.</p>
       </div>
       <div className="a2-form"><Botao onClick={() => a.enviarNova("Quero editar o que você lembra da minha empresa")}>Editar memórias {ic(Plus, 18)}</Botao></div>
@@ -87,13 +90,13 @@ export function Memoria() {
 
 const Ok = () => <span style={{ width: 28, height: 28, borderRadius: 14, background: "var(--acc)", color: "var(--on)", display: "grid", placeItems: "center", flex: "none" }}>{ic(Check, 16)}</span>;
 export function Conexoes() {
-  const a = useA2(); const d = a.dados; const g = d.conectores.google;
+  const a = useA2(); const d = a.dados; const g = d.conectores.google; const w = whatsConectados(d.canais);
   return (
     <>
       <Topo titulo="Conexões" voltar={a.voltar} />
       <div className="a2-body">
         <Linha icone={Link2} t1="SPY CRM" t2="Conectado · essencial" fim={<Ok />} />
-        <Linha icone={MessageSquare} t1="WhatsApp" t2={d.canais.length ? "Conectado · essencial" : "Falta conectar um número no SPY"} fim={d.canais.length ? <Ok /> : <span className="a2-tag">Pendente</span>} />
+        <Linha icone={MessageSquare} t1="WhatsApp" t2={w.total ? `${w.ok} de ${w.total} número(s) conectado(s) · essencial` : "Falta conectar um número no SPY"} fim={w.ok ? <Ok /> : <span className="a2-tag">{w.total ? "Desconectado" : "Pendente"}</span>} />
         <Linha icone={Calendar} t1="Google Calendar" t2={g.length ? `Expansão · ${g[0].google_email} (no SPY)` : "Expansão"} tag="Planejado" />
         <Linha icone={Mail} t1="Gmail" t2="Expansão" tag="Planejado" />
         <Linha icone={Folder} t1="Google Drive" t2="Expansão" tag="Planejado" />
@@ -110,7 +113,7 @@ export function Uso() {
   const M = ({ n, v, nota }: { n: string; v: string; nota: string }) => <div style={{ display: "flex", flexDirection: "column", gap: 6 }}><div className="a2-pair"><b style={{ fontWeight: 600 }}>{n}</b><b>{v}</b></div><div className="a2-meter"><i style={{ width: 0 }} /></div><span className="a2-note" style={{ fontSize: 12 }}>{nota}</span></div>;
   return (
     <>
-      <Topo titulo="Plano e uso" voltar={a.voltar} fim={d.empresa?.plano ? <span className="a2-tag">{d.empresa.plano}</span> : undefined} />
+      <Topo titulo="Plano e uso" voltar={a.voltar} fim={d.empresa?.plano ? <span className="a2-tag">{planoNome(d.empresa.plano)}</span> : undefined} />
       <div className="a2-body">
         <p className="a2-muted" style={{ margin: 0 }}>Assim está o uso da Aurora na sua empresa.</p>
         <div className="a2-card">
@@ -119,6 +122,7 @@ export function Uso() {
           <M n="Este mês" v={`${mil(d.usoTotalMes)} tokens`} nota="Desde o dia 1" />
           <M n="Créditos de execução" v="—" nota="Ainda sem fonte no SPY: depende de decisão de produto" />
         </div>
+        <Linha icone={Brain} t1="Ações da Aurora na semana" t2={`${d.auditoriaSemana.toLocaleString("pt-BR")} registradas no histórico`} />
         <Linha icone={Zap} t1="Uso em dobro de fim de ano" t2="Regras ainda em definição" tag="Em breve" />
         <Linha icone={RefreshCw} t1="Recargas de limite" t2="Ainda sem fonte no SPY" tag="Em breve" />
       </div>

@@ -8,18 +8,32 @@ export interface Dados2 {
   feed: ItemFeed[]; aprovacoes: any[]; metas: any[]; canais: any[];
   conectores: { automacoes: any[]; google: any[] };
   agentes: any[]; memoria: any[]; auditoria: any[]; biblioteca: { propostas: any[]; conteudos: any[] }; programadas: any[];
-  usoSemana: { dia: string; tokens: number }[]; usoTotalMes: number;
+  usoSemana: { dia: string; tokens: number }[]; usoTotalMes: number; auditoriaSemana: number;
   carregado: boolean;
 }
-export const VAZIO: Dados2 = { empresa: null, resumo: null, feed: [], aprovacoes: [], metas: [], canais: [], conectores: { automacoes: [], google: [] }, agentes: [], memoria: [], auditoria: [], biblioteca: { propostas: [], conteudos: [] }, programadas: [], usoSemana: [], usoTotalMes: 0, carregado: false };
+export const VAZIO: Dados2 = { empresa: null, resumo: null, feed: [], aprovacoes: [], metas: [], canais: [], conectores: { automacoes: [], google: [] }, agentes: [], memoria: [], auditoria: [], biblioteca: { propostas: [], conteudos: [] }, programadas: [], usoSemana: [], usoTotalMes: 0, auditoriaSemana: 0, carregado: false };
 
 const seguro = async <T,>(p: PromiseLike<T> | Promise<T>, f: T): Promise<T> => { try { return await p; } catch { return f; } };
+
+/** O Supabase devolve no máximo 1000 linhas por pedido: pagina para não subcontar o uso. */
+async function linhasDeUso(tenantId: string, desde: string): Promise<{ created_at: string; total_tokens: number | null }[]> {
+  if (!supabase) return [];
+  const out: any[] = [];
+  for (let p = 0; p < 30; p++) {
+    const { data } = await supabase.from("ai_usage_log").select("created_at,total_tokens").eq("tenant_id", tenantId).gte("created_at", desde).order("created_at", { ascending: false }).range(p * 1000, p * 1000 + 999);
+    if (!data?.length) break;
+    out.push(...data);
+    if (data.length < 1000) break;
+  }
+  return out;
+}
 
 export async function carregarTudo(tenantId: string): Promise<Dados2> {
   const db = supabase;
   const desde7 = new Date(Date.now() - 7 * 86400000).toISOString();
   const iniMes = new Date(); iniMes.setDate(1); iniMes.setHours(0, 0, 0, 0);
-  const [emp, resumo, feed, aprovacoes, metas, canais, conectores, agentes, memoria, auditoria, biblioteca, programadas, uso7, usoMes] = await Promise.all([
+  const iniUso = new Date(Math.min(+iniMes, Date.now() - 7 * 86400000));
+  const [emp, resumo, feed, aprovacoes, metas, canais, conectores, agentes, memoria, auditoria, biblioteca, programadas, usoMes, audSem] = await Promise.all([
     seguro(Promise.resolve(db?.from("tenants").select("id,name,plan").eq("id", tenantId).maybeSingle()).then((r: any) => (r?.data ? { id: r.data.id, nome: r.data.name, plano: r.data.plan ?? null } : null)), null),
     seguro(carregarResumoEmpresa(), null), seguro(carregarFeed(tenantId), []), seguro(carregarAprovacoes(tenantId), []),
     seguro(carregarMetas(tenantId), []), seguro(carregarCanais(tenantId), []), seguro(carregarConectores(tenantId), { automacoes: [], google: [] }),
@@ -27,15 +41,15 @@ export async function carregarTudo(tenantId: string): Promise<Dados2> {
     seguro(Promise.resolve(db?.from("aurora_learnings").select("id,category,content,confidence,active,created_at,is_platform_wide").eq("tenant_id", tenantId).eq("active", true).order("created_at", { ascending: false }).limit(60)).then((r: any) => r?.data ?? []), []),
     seguro(Promise.resolve(db?.from("aurora_audit_log").select("id,actor,action,details,created_at").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(40)).then((r: any) => r?.data ?? []), []),
     seguro(carregarBiblioteca(tenantId), { propostas: [], conteudos: [] }), seguro(carregarProgramadas(tenantId), []),
-    seguro(Promise.resolve(db?.from("ai_usage_log").select("created_at,total_tokens").eq("tenant_id", tenantId).gte("created_at", desde7).limit(5000)).then((r: any) => r?.data ?? []), []),
-    seguro(Promise.resolve(db?.from("ai_usage_log").select("total_tokens").eq("tenant_id", tenantId).gte("created_at", iniMes.toISOString()).limit(20000)).then((r: any) => r?.data ?? []), []),
+    seguro(linhasDeUso(tenantId, iniUso.toISOString()), []),
+    seguro(Promise.resolve(db?.from("aurora_audit_log").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).gte("created_at", desde7)).then((r: any) => r?.count ?? 0), 0),
   ]);
   const porDia = new Map<string, number>();
   for (let i = 6; i >= 0; i--) porDia.set(new Date(Date.now() - i * 86400000).toLocaleDateString("en-CA"), 0);
-  for (const u of uso7 as any[]) { const d = new Date(u.created_at).toLocaleDateString("en-CA"); if (porDia.has(d)) porDia.set(d, (porDia.get(d) ?? 0) + (u.total_tokens ?? 0)); }
+  for (const u of usoMes as any[]) { const d = new Date(u.created_at).toLocaleDateString("en-CA"); if (porDia.has(d)) porDia.set(d, (porDia.get(d) ?? 0) + (u.total_tokens ?? 0)); }
   return {
     empresa: emp, resumo, feed, aprovacoes, metas, canais, conectores, agentes, memoria, auditoria, biblioteca, programadas,
-    usoSemana: [...porDia].map(([dia, tokens]) => ({ dia, tokens })), usoTotalMes: (usoMes as any[]).reduce((s, u) => s + (u.total_tokens ?? 0), 0), carregado: true,
+    usoSemana: [...porDia].map(([dia, tokens]) => ({ dia, tokens })), usoTotalMes: (usoMes as any[]).filter((u) => new Date(u.created_at) >= iniMes).reduce((s, u) => s + (u.total_tokens ?? 0), 0), auditoriaSemana: audSem as number, carregado: true,
   };
 }
 
@@ -55,6 +69,11 @@ export async function perguntarAurora(message: string): Promise<{ texto: string;
 /** Esquecer um item da memória: só apaga o item (desativa), depois de confirmação na tela. */
 export async function esquecerMemoria(id: string): Promise<string | null> {
   if (!supabase) return "Sem conexão com o SPY.";
-  const { error } = await supabase.from("aurora_learnings").update({ active: false }).eq("id", id);
-  return error ? "Você não tem permissão para apagar este item." : null;
+  const { data, error } = await supabase.from("aurora_learnings").update({ active: false }).eq("id", id).select("id");
+  return error || !data?.length ? "Só o administrador da empresa pode apagar itens da memória." : null;
 }
+
+export const planoNome = (p?: string | null) => (!p ? "—" : /^ent/i.test(p) ? "Enterprise" : p.charAt(0).toUpperCase() + p.slice(1));
+export const whatsConectados = (canais: any[]) => ({ ok: canais.filter((c) => String(c.status).toUpperCase() === "CONNECTED").length, total: canais.length });
+const ACOES: Record<string, string> = { atividade_criada: "registrou uma atividade", lead_atualizado: "atualizou um lead", memoria_comercial_atualizada: "atualizou a memória comercial", memoria_comercial_criada: "guardou algo na memória comercial", nota_adicionada: "adicionou uma nota", tarefa_criada: "criou uma tarefa", reuniao_criada: "agendou uma reunião", sla_resposta: "respondeu dentro do prazo (SLA)", sla_ignorado: "avisou sobre um prazo de resposta perdido", lead_criado: "cadastrou um lead", lead_desqualificado_pessoal: "descartou um contato pessoal" };
+export const acaoLegivel = (a: string) => ACOES[a] ?? a.replace(/_/g, " ");

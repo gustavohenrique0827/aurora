@@ -6,6 +6,7 @@ import { CapivaraGrande, CapivaraPequena } from "./Capivara";
 import { useAuroraVoice, MENSAGEM_DE_ERRO_DE_VOZ } from "../hooks/useAuroraVoice";
 import { diaSemanaMes, hora } from "../lib/tempo";
 import { supabase } from "../lib/supabase";
+import { planoNome } from "./dados2";
 
 export function Splash({ fim }: { fim: () => void }) {
   return (
@@ -54,7 +55,7 @@ export function Empresas() {
       <div className="a2-body">
         <h1 style={{ fontSize: 26 }}>Com qual empresa vamos trabalhar?</h1>
         <p className="a2-muted" style={{ margin: 0 }}>Cada empresa tem memória, permissões e histórico próprios. A Aurora nunca mistura os dados.</p>
-        <Linha icone={Building2} t1={e?.nome ?? (a.dados.carregado ? "Empresa do SPY" : "Carregando…")} t2={e?.plano ? `Plano ${e.plano}` : "Empresa ativa"} tag="Atual" />
+        <Linha icone={Building2} t1={e?.nome ?? (a.dados.carregado ? "Empresa do SPY" : "Carregando…")} t2={e?.plano ? `Plano ${planoNome(e.plano)}` : "Empresa ativa"} tag="Atual" />
         <Botao t="s" onClick={() => a.enviarNova("Quero cadastrar outra empresa")}>Cadastrar outra empresa {ic(Plus, 18)}</Botao>
       </div>
       <div className="a2-form"><Botao onClick={() => a.ir("conectar")}>Continuar</Botao></div>
