@@ -91,7 +91,7 @@ html[data-tema="claro"] .a2-ub { color: var(--brand); }
 .a2-ab { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .a2-ab .bub { background: var(--card); border: 1px solid var(--line); border-radius: 20px 20px 20px 6px; padding: 12px 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .a2-ab .bub b { font-weight: 600; color: var(--ink); }
-.a2-cap { display: flex; align-items: flex-end; gap: 8px; padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); }
+.a2-cap { display: flex; align-items: flex-end; gap: 8px; padding: 8px 12px calc(8px + var(--sab)); background: var(--bg); }
 .a2-cap .field { flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 2px; background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 4px 4px 4px 4px; min-height: 52px; }
 .a2-cap textarea { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text); font: 400 16px/1.4 Inter, sans-serif; resize: none; padding: 11px 4px; max-height: 120px; }
 .a2-cap textarea::placeholder { color: var(--mute); }
@@ -107,7 +107,7 @@ html[data-tema="claro"] .a2-ub { color: var(--brand); }
 /* folha de aprovação */
 .a2-scrim { position: absolute; inset: 0; background: rgb(10 2 20 / .6); z-index: 20; display: flex; align-items: flex-end; animation: a2f .18s; }
 @keyframes a2f { from { opacity: 0; } }
-.a2-sheet { width: 100%; background: var(--card); border-top: 1px solid var(--line); border-radius: 28px 28px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; max-height: 88%; overflow-y: auto; animation: a2u .25s ease-out; }
+.a2-sheet { width: 100%; background: var(--card); border-top: 1px solid var(--line); border-radius: 28px 28px 0 0; padding: 10px 16px calc(14px + var(--sab)); display: flex; flex-direction: column; gap: 12px; max-height: 88%; overflow-y: auto; animation: a2u .25s ease-out; }
 @keyframes a2u { from { transform: translateY(40px); } }
 .a2-sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); align-self: center; }
 .a2-kv { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
@@ -119,7 +119,7 @@ html[data-tema="claro"] .a2-ub { color: var(--brand); }
 .a2-hero { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 24px; }
 .a2-hero h1 { font-size: 34px; font-weight: 800; }
 .a2-hero p { color: var(--mute); margin: 0; max-width: 300px; }
-.a2-form { padding: 0 20px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+.a2-form { padding: 0 20px calc(16px + var(--sab)); display: flex; flex-direction: column; gap: 12px; }
 .a2-in { height: 52px; border-radius: 26px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 20px; font: 400 16px Inter, sans-serif; width: 100%; outline: 0; }
 .a2-in:focus { border-color: var(--ink); }
 .a2-in::placeholder { color: var(--mute); }
@@ -176,9 +176,10 @@ html[data-tema="claro"] .a2-ub { color: var(--brand); }
 /* no app instalado o iOS pode deixar faixas em cima e embaixo da tela: elas ficam da mesma cor do app */
 html:has(.a2), html:has(.a2) body { background: #150424 !important; }
 html[data-tema="claro"]:has(.a2), html[data-tema="claro"]:has(.a2) body { background: #FBF9FF !important; }
-.a2 { position: fixed; inset: 0; width: 100%; height: auto; }
+.a2 { position: fixed; inset: 0; width: 100%; height: auto; --sab: max(0px, calc(env(safe-area-inset-bottom) - 14px)); }
 html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
-.a2-nav { padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+.a2-nav { padding-bottom: calc(2px + var(--sab)); padding-top: 4px; }
+.a2-nav button { min-height: 48px; }
 
 .a2-sk { flex: none; height: 64px; border-radius: 18px; background: linear-gradient(90deg, var(--card), var(--chip), var(--card)); background-size: 200% 100%; animation: a2s 1.4s ease-in-out infinite; }
 @keyframes a2s { to { background-position: -200% 0; } }
