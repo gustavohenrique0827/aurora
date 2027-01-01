@@ -1052,3 +1052,26 @@ html[data-tema="claro"] .aa-card, html[data-tema="claro"] .aa-task { box-shadow:
 .aa-sheet-grade button { font-size: 11.5px; gap: 5px; padding: 3px 0; }
 .aa-sheet-grade button span { width: 44px; height: 44px; border-radius: 14px; }
 .aa-sheet-grade button span svg { width: 20px; height: 20px; }
+
+/* v29 — detalhes de microinteração (toque elástico, ícone com desfoque, revelar em cortina, fundo escurecido, abrir na hora) */
+.aa-tab, .aa-sheet-grade button, .aa-ibtn, .aa-bar-btn, .aa-sb-aba, .aa-sb-acoes button, .aa-sb-nova { transition: transform .38s cubic-bezier(.34, 1.56, .64, 1), background .15s, color .15s; -webkit-tap-highlight-color: transparent; }
+.aa-tab:active, .aa-sheet-grade button:active, .aa-ibtn:active, .aa-bar-btn:active, .aa-sb-aba:active, .aa-sb-acoes button:active, .aa-sb-nova:active { transform: scale(.9); transition-duration: .08s; }
+/* ícone que troca (microfone <-> enviar): entra com desfoque, sem pular */
+.aa-ibtn svg { animation: aa-icone-in .22s ease-out both; }
+@keyframes aa-icone-in { from { opacity: 0; filter: blur(6px); transform: scale(.7); } to { opacity: 1; filter: blur(0); transform: none; } }
+/* enviar: um pulso curto confirma o toque */
+.aa-ibtn.send { position: relative; }
+.aa-ibtn.send:active::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 0 color-mix(in srgb, var(--aa-accent) 60%, transparent); animation: aa-pulso .5s ease-out; }
+@keyframes aa-pulso { to { box-shadow: 0 0 0 14px transparent; } }
+/* telas de acompanhamento: o conteúdo aparece como uma cortina subindo, em escada */
+.aa-view .aa-linha, .aa-view .aa-card { animation: aa-cortina .42s cubic-bezier(.2, .8, .2, 1) both; }
+.aa-view .aa-linha:nth-child(2), .aa-view .aa-card:nth-child(2) { animation-delay: .04s; } .aa-view .aa-linha:nth-child(3), .aa-view .aa-card:nth-child(3) { animation-delay: .08s; }
+.aa-view .aa-linha:nth-child(4), .aa-view .aa-card:nth-child(4) { animation-delay: .12s; } .aa-view .aa-linha:nth-child(n+5), .aa-view .aa-card:nth-child(n+5) { animation-delay: .16s; }
+@keyframes aa-cortina { from { clip-path: inset(0 0 100% 0); opacity: .3; transform: translateY(6px); } to { clip-path: inset(0 0 0 0); opacity: 1; transform: none; } }
+/* se tudo chama, nada chama: o fundo escurece mais e desfoca quando algo abre por cima */
+.aa-scrim { background: rgba(var(--aa-sh), .66); backdrop-filter: blur(4px); }
+/* uso frequente abre na hora: a folha "Mais" e a gaveta não esperam animação */
+.aa-sheet { animation-duration: .1s; } .aa-drawer { animation-duration: .12s; }
+/* Lei de Fitts: alvos grandes e perto do polegar */
+.aa-tab { min-height: 56px; } .aa-bar-btn { min-height: 44px; min-width: 44px; }
+@media (prefers-reduced-motion: reduce) { .aa-ibtn svg, .aa-view .aa-linha, .aa-view .aa-card, .aa-ibtn.send:active::after { animation: none !important; } .aa-tab:active, .aa-sheet-grade button:active, .aa-ibtn:active, .aa-bar-btn:active { transform: none; } }

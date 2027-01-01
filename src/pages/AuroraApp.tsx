@@ -688,8 +688,8 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(); } }}
             />
             {texto.trim() && !ouvindo
-              ? <button className="aa-ibtn send" aria-label="Enviar" onClick={() => enviar()}><ArrowUp size={24} /></button>
-              : <button className={`aa-ibtn${ouvindo ? " rec" : ""}`} aria-label="Falar" onClick={alternarMic}><Mic size={24} /></button>}
+              ? <button key="enviar" className="aa-ibtn send" aria-label="Enviar" onClick={() => enviar()}><ArrowUp size={24} /></button>
+              : <button key="falar" className={`aa-ibtn${ouvindo ? " rec" : ""}`} aria-label="Falar" onClick={alternarMic}><Mic size={24} /></button>}
           </div>
           <div className="aa-hint">{ouvindo ? (<><span className="aa-medidor" aria-hidden><i /><i /><i /><i /><i /></span>{parcial ? "Transcrevendo… toque no microfone para enviar" : "Estou ouvindo… fale agora"}</>) : ""}</div>
         </div>
