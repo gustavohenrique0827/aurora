@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { diaSemanaMes } from "../lib/tempo";
 import { Bot, Building2, Link2, MessageSquare, Brain, Bell, Calendar, ShieldCheck, Check, Circle, ChartColumn, Users, Target, Workflow } from "lucide-react";
 import { useA2, type Bloco, type Msg } from "./ctx";
 import { Botao, Capsula, Linha, Folha, Toggle, TopoChat, Rotulo, ic } from "./ui";
@@ -51,6 +52,11 @@ export function BlocoView({ b }: { b: Bloco }) {
   }
 }
 
+function rotuloDia(ts: number): string {
+  const ini = new Date(); ini.setHours(0, 0, 0, 0); const d0 = new Date(ts); d0.setHours(0, 0, 0, 0);
+  const n = Math.round((+ini - +d0) / 86400000);
+  return n <= 0 ? "Hoje" : n === 1 ? "Ontem" : diaSemanaMes(new Date(ts));
+}
 function Bolha({ m }: { m: Msg }) {
   if (m.role === "user") return <div className="a2-msg u"><div className="a2-ub">{m.texto}</div></div>;
   return (
@@ -81,7 +87,7 @@ export function ConversaTela() {
       <TopoChat estado={a.ocupado ? "analisando" : "assistente"} sub={sub} voltar={a.voltar} sino={() => a.ir("avisos")} />
       <div className="a2-chat" role="log" aria-live="polite">
         {a.conv.msgs.length === 0 && <div className="a2-msg"><div className="a2-av"><CapivaraPequena tamanho={32} /></div><div className="a2-ab"><div className="bub">Oi! Me conte o que você quer ver ou fazer. Eu busco no seu SPY e, se for enviar algo, peço a sua aprovação antes.</div></div></div>}
-        {a.conv.msgs.map((m) => <Bolha key={m.id} m={m} />)}
+        {a.conv.msgs.map((m, i) => { const d = m.ts ? new Date(m.ts).toDateString() : ""; const ant = a.conv.msgs[i - 1]?.ts ? new Date(a.conv.msgs[i - 1].ts!).toDateString() : ""; return <div key={m.id} style={{ display: "contents" }}>{m.ts && d !== ant && <div className="a2-dia">{rotuloDia(m.ts)}</div>}<Bolha m={m} /></div>; })}
         {a.ocupado && <Trabalhando />}
         <div ref={fim} />
       </div>

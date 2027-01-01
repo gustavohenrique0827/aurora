@@ -259,3 +259,10 @@ html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0
 /* Sino com contagem */
 .a2-bell { position: relative; }
 .a2-dot { position: absolute; top: 5px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--acc); color: var(--on); font: 700 11px/18px Inter, sans-serif; text-align: center; font-style: normal; box-shadow: 0 0 0 2px var(--bg); }
+
+/* Chats organizados */
+.a2-grp { display: flex; flex-direction: column; gap: 8px; }
+.a2-crow { display: flex; align-items: center; gap: 2px; }
+.a2-crow .a2-row { flex: 1; min-width: 0; }
+.a2-crow .a2-ib { color: var(--mute); width: 40px; }
+.a2-dia { align-self: center; font: 600 12px Inter, sans-serif; color: var(--mute); background: var(--chip); border-radius: 12px; padding: 4px 12px; }

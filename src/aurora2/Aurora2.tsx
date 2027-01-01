@@ -5,8 +5,8 @@ import { novoId, criarTarefa } from "../lib/dados";
 import { usePrefs } from "../lib/preferencias";
 import { primeiroNome } from "../lib/auroraChat";
 import { carregarTudo, executarDisparo, perguntarAurora, VAZIO, type Dados2 } from "./dados2";
-import { Ctx, type A2, type Acao, type Aviso, type Bloco, type Cfg, type Conversa, type Msg, type Papel, type TelaId } from "./ctx";
-import { ic, compacto } from "./ui";
+import { Ctx, useA2, type A2, type Acao, type Aviso, type Bloco, type Cfg, type Conversa, type Msg, type Papel, type TelaId } from "./ctx";
+import { ic, compacto, Capsula } from "./ui";
 import { Splash, PerfilTela, Empresas, ConectarSpy, Inicio, Conversas, Voz } from "./TelasA";
 import { ConversaTela, FolhaAprovacao } from "./TelasB";
 import { Radar, Oportunidade, Analises, Tarefas, Automacoes, Avisos } from "./TelasC";
@@ -35,6 +35,12 @@ const ASSUNTOS: Record<string, { titulo: string; texto: string; blocos: Bloco[];
   configuracoes: { titulo: "Configurações", texto: "Ajusto aqui o que não tem efeito fora do app. O que envia algo a terceiros eu só faço com a sua confirmação.", blocos: [{ k: "config" }] },
 };
 
+const SEM_CAMPO = new Set<TelaId>(["splash", "perfil", "empresas", "conectar", "inicio", "conversa", "voz"]);
+/** Campo "Pergunte à Aurora" presente em todas as telas que não têm o seu próprio; responde no chat principal. */
+function CampoAurora() {
+  const a = useA2(); const [t, setT] = useState("");
+  return <Capsula valor={t} mudar={setT} ocupado={a.ocupado} enviar={() => { a.enviarPrincipal(t); setT(""); }} voz={() => a.ir("voz")} />;
+}
 export default function Aurora2({ perfil, tasks, recarregar, onSair }: { perfil: Perfil; tasks: any[]; reunioes: any[]; recarregar: () => void; onSair: () => void }) {
   const { prefs, mudar } = usePrefs();
   const uid = perfil.id;
@@ -105,7 +111,8 @@ export default function Aurora2({ perfil, tasks, recarregar, onSair }: { perfil:
   }, [avisos, dados.carregado, uid]);
 
   const conv = conversas.find((c) => c.id === convId) ?? (convId === "principal" ? princ() : rascunho);
-  const salvar = useCallback((c: Conversa) => {
+  const salvar = useCallback((c0: Conversa) => {
+    const c: Conversa = { ...c0, msgs: c0.msgs.map((m) => (m.ts ? m : { ...m, ts: Date.now() })) };
     setConversas((l) => (l.some((x) => x.id === c.id) ? l.map((x) => (x.id === c.id ? c : x)) : [c, ...l]));
     setConvId(c.id);
   }, []);
@@ -159,9 +166,11 @@ export default function Aurora2({ perfil, tasks, recarregar, onSair }: { perfil:
 
   const abrirAssunto = useCallback((id: string) => {
     const a = ASSUNTOS[id]; if (!a) return;
-    const c: Conversa = { id: novoId(), titulo: a.titulo, canal: "App", ts: Date.now(), msgs: [{ id: novoId(), role: "aurora", texto: a.texto, blocos: a.blocos, estado: "assistente" }] };
+    const ja = conversas.find((x) => x.assunto === id);
+    if (ja) { setConvId(ja.id); ir("conversa"); return; }
+    const c: Conversa = { id: novoId(), titulo: a.titulo, assunto: id, canal: "App", ts: Date.now(), msgs: [{ id: novoId(), role: "aurora", texto: a.texto, blocos: a.blocos, estado: "assistente" }] };
     salvar(c); ir("conversa");
-  }, [salvar, ir]);
+  }, [salvar, ir, conversas]);
 
   const fazer = useCallback(async (a: Acao) => {
     if (a.fazer === "ir") ir(a.p as TelaId);
@@ -190,6 +199,7 @@ export default function Aurora2({ perfil, tasks, recarregar, onSair }: { perfil:
     abrirPrincipal: () => { setConvId("principal"); setMenu(false); ir("conversa"); }, menu, abrirMenu: () => setMenu(true), fecharMenu: () => setMenu(false), fazer: (a) => void fazer(a), abrirAssunto,
     novaConversa: () => { setRascunho(nova()); setConvId("__nova"); setMenu(false); ir("conversa"); },
     abrirConversa: (id) => { setConvId(id); setMenu(false); ir("conversa"); },
+    renomearConversa: (id, titulo) => { const t = titulo.trim().slice(0, 60); if (t && id !== "principal") setConversas((l) => l.map((c) => (c.id === id ? { ...c, titulo: t } : c))); },
     apagarConversa: (id) => { setConversas((l) => l.filter((c) => c.id !== id || c.id === "principal")); if (convId === id) setConvId("__nova"); },
     cfg, mudarCfg, aviso, sair: onSair, apro, abrirAprovacao, fecharAprovacao: () => setApro(null), aprovarEnviar: () => void aprovarEnviar(),
     tema: prefs.tema === "claro" ? "claro" : "escuro", mudarTema: (t) => { mudar({ tema: t }); aviso(`Tema ${t === "claro" ? "claro" : "escuro"} aplicado.`); },
@@ -225,6 +235,7 @@ export default function Aurora2({ perfil, tasks, recarregar, onSair }: { perfil:
           {T === "conexoes" && <Conexoes />}
           {T === "uso" && <Uso />}
           {T === "avisos" && <Avisos />}
+          {!SEM_CAMPO.has(T) && <CampoAurora />}
         </div>
         {COM_BARRA.has(T) && (
           <nav className="a2-nav" aria-label="Navegação principal">

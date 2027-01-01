@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Building2, Briefcase, Users, Target, Search, Plus, Trash2, Link2, X, Mic, MessageSquare, ChartColumn, TrendingUp, Radar as R, Phone, Workflow, Zap, Menu, Bell, Check, ArrowRight, Eye, EyeOff, Mail, Lock, UserRound, Sparkles } from "lucide-react";
+import { Building2, Briefcase, Users, Target, Search, Plus, Trash2, Pencil, Link2, X, Mic, MessageSquare, ChartColumn, TrendingUp, Radar as R, Phone, Workflow, Zap, Menu, Bell, Check, ArrowRight, Eye, EyeOff, Mail, Lock, UserRound, Sparkles } from "lucide-react";
 import { useA2, type Papel } from "./ctx";
 import { Botao, Caixa, Capsula, Filtros, Linha, Radio, Rotulo, Topo, Vazio, ic, compacto } from "./ui";
 import { CapivaraGrande, CapivaraPequena } from "./Capivara";
@@ -7,7 +7,6 @@ import { useAuroraVoice, MENSAGEM_DE_ERRO_DE_VOZ } from "../hooks/useAuroraVoice
 import { diaSemanaMes, hora } from "../lib/tempo";
 import { supabase } from "../lib/supabase";
 import { planoNome } from "./dados2";
-import { DiagVista, useDiag } from "./Diag";
 
 export function Splash({ fim }: { fim: () => void }) {
   return (
@@ -86,18 +85,15 @@ const TILES = [
   { n: "Achar oportunidades", m: "Quais oportunidades quentes estão no SPY agora?", i: Sparkles }, { n: "Automatizar processos", m: "Quero automatizar um processo comercial", i: Workflow },
 ];
 export function Inicio({ nome }: { nome: string }) {
-  const a = useA2(); const [t, setT] = useState(""); const dg = useDiag(); const seg = useRef<any>(0);
+  const a = useA2(); const [t, setT] = useState("");
   const h = new Date().getHours(); const saud = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
   const top = a.dados.feed.find((f) => f.tipo === "insight");
-  // medição automática, uma vez, no app instalado (para achar o vão da barra de baixo); toque na caixa para fechar
-  useEffect(() => { try { if ((navigator as any).standalone && !localStorage.getItem("a2_diag_v1")) { const t = setTimeout(() => { dg.medir(); localStorage.setItem("a2_diag_v1", "1"); }, 1500); return () => clearTimeout(t); } } catch { /* sem armazenamento */ } return undefined; // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   return (
     <>
       <div className="a2-top">
         <button className="a2-ib" aria-label="Abrir menu" onClick={a.abrirMenu}>{ic(Menu)}</button>
         <span className="av"><CapivaraPequena tamanho={40} /></span>
-        <div className="tt" onPointerDown={() => { seg.current = setTimeout(dg.medir, 1000); }} onPointerUp={() => clearTimeout(seg.current)} onPointerLeave={() => clearTimeout(seg.current)}><b>Aurora</b><span>{a.dados.empresa?.nome ?? "Sua empresa"} · empresa ativa</span></div>
+        <div className="tt"><b>Aurora</b><span>{a.dados.empresa?.nome ?? "Sua empresa"} · empresa ativa</span></div>
         <button className="a2-ib a2-bell" aria-label={a.naoLidos ? `Avisos, ${a.naoLidos} novos` : "Avisos"} onClick={() => a.ir("avisos")}>{ic(Bell, 20)}{a.naoLidos > 0 && <i className="a2-dot">{a.naoLidos > 9 ? "9+" : a.naoLidos}</i>}</button>
       </div>
       <div className="a2-body">
@@ -107,26 +103,44 @@ export function Inicio({ nome }: { nome: string }) {
         {top && <div className="a2-card"><div style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 600, fontSize: 14 }}><span style={{ color: "var(--ink)" }}>{ic(Zap, 18)}</span>Insight da Aurora</div>
           <b style={{ fontWeight: 600 }}>{top.titulo}</b><Botao onClick={() => a.aba("radar")}>Ver oportunidades {ic(ArrowRight, 18)}</Botao></div>}
       </div>
-      {dg.txt && <DiagVista txt={dg.txt} fechar={dg.fechar} />}
       <Capsula valor={t} mudar={setT} enviar={() => { a.enviarPrincipal(t); setT(""); }} voz={() => a.ir("voz")} />
     </>
   );
 }
 
 const AREAS: Record<string, RegExp> = { Vendas: /venda|lead|funil|follow|resultado|oportunidade/i, Marketing: /campanha|conte[uú]do|marketing|black/i, SPY: /spy|crm|empresa|mem[oó]ria|conex/i };
+const GRUPOS = ["Hoje", "Ontem", "Esta semana", "Antes"] as const;
+function grupoDe(ts: number): (typeof GRUPOS)[number] {
+  const ini = new Date(); ini.setHours(0, 0, 0, 0); const d = Math.floor((+ini - ts) / 86400000) + (ts >= +ini ? 0 : 1);
+  return ts >= +ini ? "Hoje" : d <= 1 ? "Ontem" : d <= 7 ? "Esta semana" : "Antes";
+}
 export function Conversas() {
   const a = useA2(); const [q, setQ] = useState(""); const [f, setF] = useState("Todas");
-  const l = a.conversas.filter((c) => c.id !== "principal").filter((c) => (f === "Todas" || AREAS[f].test(c.titulo)) && (!q || c.titulo.toLowerCase().includes(q.toLowerCase())));
+  const busca = q.trim().toLowerCase();
+  const l = a.conversas.filter((c) => c.id !== "principal").filter((c) => (f === "Todas" || AREAS[f].test(c.titulo)) && (!busca || c.titulo.toLowerCase().includes(busca) || c.msgs.some((m) => m.texto.toLowerCase().includes(busca))))
+    .sort((x, y) => y.ts - x.ts);
+  const princ = a.conversas.find((c) => c.id === "principal");
   return (
     <>
-      <Topo titulo="Conversas" fim={<button className="a2-ib" aria-label="Nova conversa" onClick={a.novaConversa}>{ic(Plus)}</button>} />
+      <Topo titulo="Conversas" fim={<button className="a2-ib" aria-label="Novo chat paralelo" onClick={a.novaConversa}>{ic(Plus)}</button>} />
       <div className="a2-body">
-        <div className="a2-inp"><span>{ic(Search, 20)}</span><input placeholder="Buscar conversas, empresas ou assuntos" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar conversa" /></div>
+        <div className="a2-inp"><span>{ic(Search, 20)}</span><input placeholder="Buscar nos chats e nas mensagens" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar conversa" /></div>
         <Filtros itens={["Todas", "Vendas", "Marketing", "SPY"].map((x) => ({ id: x, nome: x }))} valor={f} mudar={setF} />
-        {!q && f === "Todas" && <Linha icone={Sparkles} t1="Chat principal" t2={a.conversas.find((c) => c.id === "principal")?.msgs.slice(-1)[0]?.texto.slice(0, 70) || "Sua conversa de sempre com a Aurora"} tag="Principal" onClick={a.abrirPrincipal} />}
-        {l.length === 0 ? <Vazio titulo="Nenhum chat paralelo ainda" texto="Abra um chat paralelo para tratar um assunto à parte." acao={<Botao pequeno onClick={a.novaConversa}>Novo chat paralelo</Botao>} />
-          : l.map((c) => <Linha key={c.id} icone={MessageSquare} t1={c.titulo} t2={c.msgs[c.msgs.length - 1]?.texto.slice(0, 70) || `${diaSemanaMes(new Date(c.ts))} · ${hora(new Date(c.ts))}`} tag={c.canal} onClick={() => a.abrirConversa(c.id)} />)}
-        {l.length > 0 && <button className="a2-btn t sm" style={{ alignSelf: "center" }} onClick={() => { if (confirm("Apagar todos os chats paralelos deste aparelho? O chat principal fica.")) l.forEach((c) => a.apagarConversa(c.id)); }}>{ic(Trash2, 16)} Limpar chats paralelos</button>}
+        {!busca && f === "Todas" && <Linha icone={Sparkles} t1="Chat principal" t2={princ?.msgs.slice(-1)[0]?.texto.slice(0, 70) || "Sua conversa de sempre com a Aurora"} tag="Principal" onClick={a.abrirPrincipal} />}
+        {l.length === 0 ? <Vazio titulo={busca ? "Nada encontrado" : "Nenhum chat paralelo ainda"} texto={busca ? "Tente outra palavra." : "Abra um chat paralelo para tratar um assunto à parte."} acao={!busca ? <Botao pequeno onClick={a.novaConversa}>Novo chat paralelo</Botao> : undefined} />
+          : GRUPOS.map((g) => { const it = l.filter((c) => grupoDe(c.ts) === g); return it.length === 0 ? null : (
+            <div key={g} className="a2-grp"><Rotulo>{g}</Rotulo>
+              {it.map((c) => (
+                <div key={c.id} className="a2-crow">
+                  <button className="a2-row" onClick={() => a.abrirConversa(c.id)}>
+                    <span className="a2-ico">{ic(MessageSquare)}</span>
+                    <span className="tx"><span className="t1">{c.titulo}</span><span className="t2">{c.msgs[c.msgs.length - 1]?.texto.slice(0, 70) || `${diaSemanaMes(new Date(c.ts))} · ${hora(new Date(c.ts))}`}</span></span>
+                    {c.canal === "WhatsApp" && <span className="a2-tag">WhatsApp</span>}
+                  </button>
+                  <button className="a2-ib" aria-label={`Renomear ${c.titulo}`} onClick={() => { const n = prompt("Novo nome do chat", c.titulo); if (n) a.renomearConversa(c.id, n); }}>{ic(Pencil, 18)}</button>
+                  <button className="a2-ib" aria-label={`Apagar ${c.titulo}`} onClick={() => { if (confirm(`Apagar o chat "${c.titulo}"?`)) a.apagarConversa(c.id); }}>{ic(Trash2, 18)}</button>
+                </div>))}
+            </div>); })}
       </div>
     </>
   );

@@ -13,9 +13,9 @@ export type Bloco =
   | { k: "config" } | { k: "conexao" } | { k: "memoria" } | { k: "uso" } | { k: "agentes" } | { k: "empresa" }
   | { k: "tabela"; cols: string[]; linhas: string[][] }
   | { k: "chips"; itens: string[] };
-export interface Msg { id: string; role: "user" | "aurora"; texto: string; blocos?: Bloco[]; estado?: Estado; novo?: boolean }
+export interface Msg { id: string; role: "user" | "aurora"; texto: string; blocos?: Bloco[]; estado?: Estado; novo?: boolean; ts?: number }
 export interface Aviso { id: string; tipo: "aprovacao" | "insight" | "aviso" | "tarefa"; titulo: string; texto: string; quando?: string; gravidade?: string; ref?: string; lido: boolean }
-export interface Conversa { id: string; titulo: string; msgs: Msg[]; canal: "App" | "WhatsApp"; ts: number }
+export interface Conversa { id: string; titulo: string; msgs: Msg[]; canal: "App" | "WhatsApp"; ts: number; assunto?: string }
 export interface Cfg { alertaRisco: boolean; resumoDiario: boolean; repescagem: boolean; aprovacaoObrigatoria: true }
 export type Papel = "proprietario" | "gestor" | "vendedor" | "consultor";
 
@@ -24,7 +24,7 @@ export interface A2 {
   papel: Papel | null; definirPapel: (p: Papel) => void;
   ir: (t: TelaId, p?: any) => void; voltar: () => void; aba: (t: TelaId) => void; param: any;
   conv: Conversa; conversas: Conversa[]; ocupado: boolean; erro: string | null;
-  enviar: (t: string) => void; enviarNova: (t: string) => void; enviarPrincipal: (t: string) => void; abrirPrincipal: () => void; menu: boolean; avisos: Aviso[]; naoLidos: number; lerAviso: (id: string) => void; lerTodos: () => void; notif: "ativas" | "pedir" | "bloqueada" | "indisponivel"; ativarNotif: () => void; abrirMenu: () => void; fecharMenu: () => void; fazer: (a: Acao) => void; abrirAssunto: (id: string) => void; novaConversa: () => void; abrirConversa: (id: string) => void; apagarConversa: (id: string) => void;
+  enviar: (t: string) => void; enviarNova: (t: string) => void; enviarPrincipal: (t: string) => void; abrirPrincipal: () => void; menu: boolean; avisos: Aviso[]; naoLidos: number; lerAviso: (id: string) => void; lerTodos: () => void; notif: "ativas" | "pedir" | "bloqueada" | "indisponivel"; ativarNotif: () => void; abrirMenu: () => void; fecharMenu: () => void; fazer: (a: Acao) => void; abrirAssunto: (id: string) => void; novaConversa: () => void; abrirConversa: (id: string) => void; apagarConversa: (id: string) => void; renomearConversa: (id: string, titulo: string) => void;
   cfg: Cfg; mudarCfg: (k: keyof Cfg, v: boolean) => void;
   aviso: (m: string) => void; sair: () => void;
   apro: { id: string; d: any } | null; abrirAprovacao: (id?: string) => void; fecharAprovacao: () => void; aprovarEnviar: () => void;
