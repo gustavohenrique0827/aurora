@@ -95,7 +95,7 @@ export function Inicio({ nome }: { nome: string }) {
   return (
     <>
       <div className="a2-top">
-        <button className="a2-ib" aria-label="Conversas" onClick={() => a.aba("conversas")}>{ic(Menu)}</button>
+        <button className="a2-ib" aria-label="Abrir menu" onClick={a.abrirMenu}>{ic(Menu)}</button>
         <span className="av"><CapivaraPequena tamanho={40} /></span>
         <div className="tt" onPointerDown={() => { seg.current = setTimeout(dg.medir, 1000); }} onPointerUp={() => clearTimeout(seg.current)} onPointerLeave={() => clearTimeout(seg.current)}><b>Aurora</b><span>{a.dados.empresa?.nome ?? "Sua empresa"} · empresa ativa</span></div>
         <button className="a2-ib" aria-label="Avisos" onClick={() => a.aba("radar")}>{ic(Bell, 20)}</button>
@@ -103,12 +103,12 @@ export function Inicio({ nome }: { nome: string }) {
       <div className="a2-body">
         <h1 style={{ fontSize: 26, fontWeight: 800, marginTop: 0 }}>{saud}, {nome}.</h1>
         <p className="a2-muted" style={{ margin: "-6px 0 2px", fontSize: 15 }}>O que vamos resolver hoje?</p>
-        <div className="a2-tiles">{TILES.map((x) => <button key={x.n} className="a2-tile" onClick={() => a.enviarNova(x.m)}>{ic(x.i, 24)}{x.n}</button>)}</div>
+        <div className="a2-tiles">{TILES.map((x) => <button key={x.n} className="a2-tile" onClick={() => a.enviarPrincipal(x.m)}>{ic(x.i, 24)}{x.n}</button>)}</div>
         {top && <div className="a2-card"><div style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 600, fontSize: 14 }}><span style={{ color: "var(--ink)" }}>{ic(Zap, 18)}</span>Insight da Aurora</div>
           <b style={{ fontWeight: 600 }}>{top.titulo}</b><Botao onClick={() => a.aba("radar")}>Ver oportunidades {ic(ArrowRight, 18)}</Botao></div>}
       </div>
       {dg.txt && <DiagVista txt={dg.txt} fechar={dg.fechar} />}
-      <Capsula valor={t} mudar={setT} enviar={() => { a.enviarNova(t); setT(""); }} voz={() => a.ir("voz")} />
+      <Capsula valor={t} mudar={setT} enviar={() => { a.enviarPrincipal(t); setT(""); }} voz={() => a.ir("voz")} />
     </>
   );
 }
@@ -116,16 +116,17 @@ export function Inicio({ nome }: { nome: string }) {
 const AREAS: Record<string, RegExp> = { Vendas: /venda|lead|funil|follow|resultado|oportunidade/i, Marketing: /campanha|conte[uú]do|marketing|black/i, SPY: /spy|crm|empresa|mem[oó]ria|conex/i };
 export function Conversas() {
   const a = useA2(); const [q, setQ] = useState(""); const [f, setF] = useState("Todas");
-  const l = a.conversas.filter((c) => (f === "Todas" || AREAS[f].test(c.titulo)) && (!q || c.titulo.toLowerCase().includes(q.toLowerCase())));
+  const l = a.conversas.filter((c) => c.id !== "principal").filter((c) => (f === "Todas" || AREAS[f].test(c.titulo)) && (!q || c.titulo.toLowerCase().includes(q.toLowerCase())));
   return (
     <>
       <Topo titulo="Conversas" fim={<button className="a2-ib" aria-label="Nova conversa" onClick={a.novaConversa}>{ic(Plus)}</button>} />
       <div className="a2-body">
         <div className="a2-inp"><span>{ic(Search, 20)}</span><input placeholder="Buscar conversas, empresas ou assuntos" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar conversa" /></div>
         <Filtros itens={["Todas", "Vendas", "Marketing", "SPY"].map((x) => ({ id: x, nome: x }))} valor={f} mudar={setF} />
-        {l.length === 0 ? <Vazio titulo="Nenhuma conversa ainda" texto="Comece perguntando algo à Aurora." acao={<Botao pequeno onClick={a.novaConversa}>Nova conversa</Botao>} />
+        {!q && f === "Todas" && <Linha icone={Sparkles} t1="Chat principal" t2={a.conversas.find((c) => c.id === "principal")?.msgs.slice(-1)[0]?.texto.slice(0, 70) || "Sua conversa de sempre com a Aurora"} tag="Principal" onClick={a.abrirPrincipal} />}
+        {l.length === 0 ? <Vazio titulo="Nenhum chat paralelo ainda" texto="Abra um chat paralelo para tratar um assunto à parte." acao={<Botao pequeno onClick={a.novaConversa}>Novo chat paralelo</Botao>} />
           : l.map((c) => <Linha key={c.id} icone={MessageSquare} t1={c.titulo} t2={c.msgs[c.msgs.length - 1]?.texto.slice(0, 70) || `${diaSemanaMes(new Date(c.ts))} · ${hora(new Date(c.ts))}`} tag={c.canal} onClick={() => a.abrirConversa(c.id)} />)}
-        {l.length > 0 && <button className="a2-btn t sm" style={{ alignSelf: "center" }} onClick={() => { if (confirm("Apagar todas as conversas deste aparelho?")) l.forEach((c) => a.apagarConversa(c.id)); }}>{ic(Trash2, 16)} Limpar conversas</button>}
+        {l.length > 0 && <button className="a2-btn t sm" style={{ alignSelf: "center" }} onClick={() => { if (confirm("Apagar todos os chats paralelos deste aparelho? O chat principal fica.")) l.forEach((c) => a.apagarConversa(c.id)); }}>{ic(Trash2, 16)} Limpar chats paralelos</button>}
       </div>
     </>
   );
@@ -133,7 +134,7 @@ export function Conversas() {
 
 export function Voz() {
   const a = useA2(); const [ouv, setOuv] = useState(false); const [parc, setParc] = useState(""); const [msg, setMsg] = useState("Toque no microfone para falar");
-  const voz = useAuroraVoice((t) => { a.enviarNova(t); });
+  const voz = useAuroraVoice((t) => { a.enviarPrincipal(t); });
   useEffect(() => () => { document.documentElement.style.removeProperty("--nivel"); }, []);
   const falar = () => {
     if (!voz.isVoiceInputSupported) { setMsg("Este navegador não reconhece voz. Escreva a mensagem."); return; }
