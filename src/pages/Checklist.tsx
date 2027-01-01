@@ -2,13 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, ExternalLink, Plus } from "lucide-react";
 import { criarTarefa, marcarTarefa, type Perfil } from "../lib/dados";
 
-const FUSO = "America/Sao_Paulo";
-const dia = (d: Date | string) => new Date(d).toLocaleDateString("en-CA", { timeZone: FUSO });
-const quando = (iso: string) => {
-  const h = new Date(iso).toLocaleTimeString("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
-  const d = new Date(iso).toLocaleDateString("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit" });
-  return `${d} · ${h}`;
-};
+import { dia, diaMes, hora } from "../lib/tempo";
+const quando = (iso: string) => `${diaMes(iso)} · ${hora(iso)}`;
 
 interface Props { perfil: Perfil; tasks: any[]; recarregar: () => void; avisar: (m: string) => void; abrirNoSpy: (rota: string) => void }
 

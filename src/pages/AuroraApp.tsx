@@ -7,7 +7,9 @@ import { SPY_URL, spyFetch } from "../lib/supabase";
 import { createContext, useContext } from "react";
 import type { Perfil } from "../lib/dados";
 import { Palette, Pencil, Zap, Sparkles as Brilho, Volume2, Laptop, TriangleAlert, ScanSearch, ChartColumn } from "lucide-react";
-import { usePrefs } from "../lib/preferencias";
+import { usePrefs, type Prefs } from "../lib/preferencias";
+import { dia, hora, diaSemanaMes } from "../lib/tempo";
+import { boasVindas, comando, fechamento, ORDEM, pergunta, responder, type Etapa } from "../lib/configPorConversa";
 import Personalizar from "../components/Personalizar";
 import Checklist from "./Checklist";
 import Ideias from "./Ideias";
@@ -18,12 +20,9 @@ import { AuroraMascote, type MascoteModo } from "../components/AuroraMascote";
 
 import "../aurora-app.css";
 
-interface Msg { id: string; role: "aurora" | "user"; text: string; opcoes?: string[]; novo?: boolean; curtiu?: boolean }
+interface Msg { id: string; role: "aurora" | "user"; text: string; opcoes?: string[]; novo?: boolean; curtiu?: boolean; local?: boolean }
 interface Conversa { id: string; titulo: string; msgs: Msg[]; atualizada: number }
 
-const FUSO = "America/Sao_Paulo";
-const dia = (d: Date | string) => new Date(d).toLocaleDateString("en-CA", { timeZone: FUSO });
-const hora = (d: string) => new Date(d).toLocaleTimeString("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
 const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
 
 /** "em 4 min", "em 2 h" ou "ter., 14:30" para reuniões mais distantes. */
@@ -32,7 +31,7 @@ function quando(iso: string): string {
   if (min < 1) return "agora";
   if (min < 60) return `em ${min} min`;
   if (min < 24 * 60) return `em ${Math.round(min / 60)} h`;
-  return `${new Date(iso).toLocaleDateString("pt-BR", { timeZone: FUSO, weekday: "short", day: "2-digit", month: "2-digit" })}, ${hora(iso)}`;
+  return `${diaSemanaMes(iso)}, ${hora(iso)}`;
 }
 
 /** Negrito (**assim**) dentro de uma linha. */
@@ -178,10 +177,11 @@ type Vista = "chat" | "checklist" | "ideias" | "spy";
 
 export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair }: { perfil: Perfil; tasks: any[]; reunioes: any[]; recarregar: () => void; onSair: () => void }) {
   const user = { id: perfil.id, name: perfil.nome };
-  const { prefs } = usePrefs();
+  const { prefs, pronto, mudar, restaurar } = usePrefs();
   const nomeIA = prefs.nome.trim() || "Aurora";
+  const chamar = prefs.chamar.trim() || primeiroNome(perfil.nome);
   const [personalizar, setPersonalizar] = useState(false);
-  const [vista, setVista] = useState<Vista>("chat");
+  const [vista, setVista] = useState<Vista>(() => (prefs.telaInicial === "checklist" ? "checklist" : prefs.telaInicial === "ideias" ? "ideias" : "chat"));
   const [spyRota, setSpyRota] = useState("/app/dashboard");
   const [aviso, setAviso] = useState<string | null>(null);
   const toast = {
@@ -235,10 +235,10 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
 
   // Saudação local (nunca enviada à Aurora) quando a conversa está vazia.
   useEffect(() => {
-    const texto = saudacaoDaAurora(user?.name, nomeIA);
+    const texto = saudacaoDaAurora(chamar, nomeIA);
     if (msgs.length === 0 && user) setMsgs([{ id: "saudacao", role: "aurora", text: texto }]);
     else if (msgs.length === 1 && msgs[0].id === "saudacao" && msgs[0].text !== texto) setMsgs([{ ...msgs[0], text: texto }]);
-  }, [msgs.length, user, nomeIA]);
+  }, [msgs.length, user, nomeIA, chamar]);
 
   useEffect(() => { if (msgs.length === 1 && msgs[0].id === "saudacao") return; fimRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, carregando]);
 
@@ -255,11 +255,90 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
     });
   }, [msgs, atualId, chave]);
 
+  // ── configuração por conversa (nome, cor, fuso, horário...): resolvida aqui, no aparelho, sem ir para a IA ──
+  const etapaRef = useRef<Etapa | null>(null);
+  const anteriorRef = useRef<Partial<Prefs> | null>(null);
+  const iniciouRef = useRef(false);
+  const navegouRef = useRef(false);
+  const prefsRef = useRef(prefs); prefsRef.current = prefs;
+  const falarLocal = (deUsuario: string | null, texto: string, opcoes?: string[]) =>
+    setMsgs((p) => [
+      ...p.filter((m) => m.id !== "saudacao" && m.id !== "sugestoes"),
+      ...(deUsuario ? [{ id: novoId(), role: "user" as const, text: deUsuario }] : []),
+      { id: novoId(), role: "aurora" as const, text: texto, opcoes, novo: true, local: true },
+    ]);
+  const aplicarMudancas = (m: Partial<Prefs>) => {
+    const antes: Record<string, unknown> = {};
+    for (const k of Object.keys(m)) antes[k] = (prefsRef.current as unknown as Record<string, unknown>)[k];
+    anteriorRef.current = antes as Partial<Prefs>;
+    mudar(m);
+    prefsRef.current = { ...prefsRef.current, ...m };
+  };
+  const nomeSpy = primeiroNome(perfil.nome);
+  const proximaEtapa = (de: Etapa | null): Etapa | null => ORDEM[(de ? ORDEM.indexOf(de) : -1) + 1] ?? null;
+  const perguntar = (e: Etapa, antes?: string) => { etapaRef.current = e; const q = pergunta(e, nomeSpy); falarLocal(null, `${antes ? `${antes} ` : ""}${q.texto}`, q.opcoes); };
+  const encerrarBoasVindas = (pulou: boolean) => { etapaRef.current = null; mudar({ onboarding: "feito" }); falarLocal(null, fechamento(prefsRef.current, pulou)); };
+  const comecarBoasVindas = (manual = false) => {
+    etapaRef.current = "chamar";
+    const q = pergunta("chamar", nomeSpy);
+    setMsgs([{ id: novoId(), role: "aurora", text: `${boasVindas(manual ? "" : nomeSpy, nomeIA)} ${q.texto}`, opcoes: q.opcoes, novo: true, local: true }]);
+  };
+  const configRef = useRef<(t: string) => boolean>(() => false);
+  configRef.current = (t: string) => {
+    // 1) no meio da conversa de boas-vindas
+    const e = etapaRef.current;
+    if (e) {
+      const r = responder(e, t, prefsRef.current);
+      if (r.tipo === "desvio") { etapaRef.current = null; mudar({ onboarding: "feito" }); return false; }   // a pessoa perguntou outra coisa
+      if (r.tipo === "repetir") { falarLocal(t, r.dica, pergunta(e, nomeSpy).opcoes); return true; }
+      if (r.tipo === "pular") {
+        const prox = proximaEtapa(e);
+        if (e === "chamar" || !prox) { setMsgs((p) => [...p.filter((m) => m.id !== "saudacao"), { id: novoId(), role: "user", text: t }]); encerrarBoasVindas(true); return true; }
+        setMsgs((p) => [...p.filter((m) => m.id !== "saudacao"), { id: novoId(), role: "user", text: t }]); perguntar(prox, "Tudo bem, mantenho como está."); return true;
+      }
+      aplicarMudancas(r.mudancas);
+      const prox = proximaEtapa(e);
+      setMsgs((p) => [...p.filter((m) => m.id !== "saudacao"), { id: novoId(), role: "user", text: t }]);
+      if (prox) perguntar(prox, r.eco); else { etapaRef.current = null; mudar({ onboarding: "feito" }); falarLocal(null, `${r.eco} ${fechamento({ ...prefsRef.current, ...r.mudancas }, false)}`); }
+      return true;
+    }
+    // 2) "Desfazer" e frases de configuração a qualquer momento
+    if (t.trim().toLowerCase() === "refazer a configuração") { setMsgs((p) => [...p.filter((m) => m.id !== "saudacao"), { id: novoId(), role: "user", text: t }]); perguntar("chamar", "Vamos lá."); return true; }
+    const c = comando(t, prefsRef.current);
+    if (!c) return false;
+    if (c.acao === "desfazer") {
+      const a = anteriorRef.current;
+      if (a) { mudar(a); anteriorRef.current = null; falarLocal(t, "Desfeito. Voltei como estava antes."); } else falarLocal(t, "Não tenho nenhuma mudança recente para desfazer.");
+      return true;
+    }
+    if (c.acao === "restaurar") { restaurar(); anteriorRef.current = null; falarLocal(t, "Pronto, voltei tudo ao padrão."); return true; }
+    if (c.acao === "reiniciar") { setMsgs((p) => [...p.filter((m) => m.id !== "saudacao"), { id: novoId(), role: "user", text: t }]); perguntar("chamar", "Vamos lá."); return true; }
+    if (c.mudancas) aplicarMudancas(c.mudancas);
+    falarLocal(t, c.texto, c.opcoes);
+    return true;
+  };
+  // primeira abertura: a Aurora puxa a conversa de configuração (só depois de saber se a pessoa já configurou em outro aparelho)
+  useEffect(() => {
+    if (!pronto || iniciouRef.current || prefs.onboarding !== "pendente" || vista !== "chat") return;
+    if (!msgs.every((m) => m.id === "saudacao")) return;
+    iniciouRef.current = true;
+    comecarBoasVindas();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pronto, prefs.onboarding, vista, msgs.length]);
+  // a tela escolhida para abrir: vale quando as preferências chegam do login, se a pessoa ainda não navegou
+  useEffect(() => { if (vista !== "chat") navegouRef.current = true; }, [vista]);
+  useEffect(() => {
+    if (!pronto || navegouRef.current) return;
+    setVista(prefs.telaInicial === "checklist" ? "checklist" : prefs.telaInicial === "ideias" ? "ideias" : "chat");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pronto]);
+
   const enviar = useCallback(async (livre?: string, reenvio = false) => {
     const t = (livre ?? texto).trim();
     if (!t || carregandoRef.current) return;
     voiceRef.current?.primeAudio();
     tocar();
+    if (!reenvio && configRef.current(t)) { setTexto(""); return; }   // era configuração: resolvido aqui, não vai para a IA
     ultimaRef.current = t;
     if (!reenvio) setMsgs((p) => [...p.filter((m) => m.id !== "saudacao" && m.id !== "sugestoes"), { id: novoId(), role: "user", text: t }]);
     setTexto("");
@@ -328,7 +407,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
     return () => clearTimeout(t);
   }, [chamando, mudo, ouvindo, carregando, falando, erro]);
   useEffect(() => { if (carregando) tentativasRef.current = 0; }, [carregando]);
-  const ultimaAurora = [...msgs].reverse().find((m) => m.role === "aurora" && m.id !== "saudacao" && m.id !== "sugestoes")?.text ?? "";
+  const ultimaAurora = [...msgs].reverse().find((m) => m.role === "aurora" && m.id !== "saudacao" && m.id !== "sugestoes" && !m.local)?.text ?? "";
 
   const escrevendo = msgs.some((m) => m.novo);
   const modo: MascoteModo = ouvindo ? "listening" : erro ? "error" : carregando ? "executing" : falando ? "speaking" : escrevendo ? "writing" : vista !== "chat" ? "viewing" : texto.trim() ? "analyzing" : "idle";
@@ -338,6 +417,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
     const vazia = msgs.every((m) => m.id === "saudacao");
     if (!vazia) guardarAtual();
     if (!vazia) { setAtualId(novoId()); setMsgs([]); }
+    etapaRef.current = null;
     setErro(null); setGaveta(null); setVista("chat");
   };
   const abrir = (c: Conversa) => { if (c.id !== atualId) guardarAtual(); setAtualId(c.id); setMsgs(c.msgs); setErro(null); setGaveta(null); setVista("chat"); };
@@ -509,12 +589,12 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
             {vazio && (
               <div className="aa-hero">
                 <div className="aa-orb"><Avatar modo={modo} tamanho={300} /></div>
-                <h1>Olá{primeiroNome(user?.name) ? `, ${primeiroNome(user?.name)}` : ""}</h1>
+                <h1>Olá{chamar ? `, ${chamar}` : ""}</h1>
                 <p>Sou a {nomeIA}. Como posso ajudar?</p>
               </div>
             )}
             {msgs.filter((m) => !vazio).map((m, i, lista) => {
-              const real = m.role === "aurora" && m.id !== "saudacao" && m.id !== "sugestoes";
+              const real = m.role === "aurora" && m.id !== "saudacao" && m.id !== "sugestoes" && !m.local;
               const ultima = i === lista.length - 1;
               const fim = () => setMsgs((p) => p.map((x) => (x.id === m.id ? { ...x, novo: false } : x)));
               return (
@@ -614,7 +694,7 @@ export default function AuroraApp({ perfil, tasks, reunioes, recarregar, onSair 
         </div>
       )}
 
-      {personalizar && <Personalizar onClose={() => setPersonalizar(false)} />}
+      {personalizar && <Personalizar onClose={() => setPersonalizar(false)} onConversar={() => { setPersonalizar(false); nova(); setVista("chat"); comecarBoasVindas(true); }} />}
       {aviso && <div className="aa-toast" role="status">{aviso}</div>}
 
       {/* ── painel da Aurora (computador) ── */}

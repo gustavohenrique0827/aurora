@@ -791,3 +791,16 @@ canvas.am-cv { position: absolute; top: 0; max-width: none; height: 100%; }
 .aa-tab { height: 50px; }
 .aa-tab.on { color: #fff; }
 .aa-tab em { left: calc(50% + 8px); top: 4px; }
+
+/* v24: Personalizar ampliado + densidade das listas (preferência "compacto") */
+.aa-pers-form select { width: 100%; margin-top: 6px; height: 44px; padding: 0 12px; border-radius: 12px; background: #2a2630; color: #f0eefa; border: 1px solid rgba(255,255,255,.1); font: inherit; font-size: 15px; }
+.aa-pers-link { align-self: flex-start; margin: 2px 0 2px; padding: 4px 0; color: var(--aa-accent-2, #c4b5fd); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.aa-pers-conversar { margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 11px 16px; border-radius: 999px; background: var(--aa-accent, #8b5cf6); color: #fff; font-weight: 600; font-size: 14px; text-align: left; }
+.aa-pers-form { max-height: min(72vh, 640px); overflow-y: auto; padding-right: 4px; }
+[data-densidade="compacto"] .aa-task { padding-block: 7px; }
+[data-densidade="compacto"] .aa-task-t span { font-size: 15px; }
+[data-densidade="compacto"] .aa-bloco { margin-top: 10px; }
+[data-densidade="compacto"] .aa-card { padding: 12px 14px; }
+[data-densidade="compacto"] .aa-card p { font-size: 14px; margin: 4px 0 8px; }
+[data-densidade="compacto"] .aa-msg { margin-bottom: 8px; }
+[data-densidade="compacto"] .aa-sb-item { height: 38px; } [data-densidade="compacto"] .aa-sb-conv { padding-block: 6px; }
