@@ -4,7 +4,7 @@ import { useA2, type Bloco, type Msg } from "./ctx";
 import { Botao, Capsula, Linha, Folha, Toggle, TopoChat, Rotulo, ic } from "./ui";
 import { CapivaraGrande, CapivaraPequena } from "./Capivara";
 import { trechosDaResposta } from "../lib/auroraChat";
-import { planoNome, whatsConectados } from "./dados2";
+import { cadastroEmpresa, planoNome, whatsConectados } from "./dados2";
 
 const Texto = ({ t }: { t: string }) => <>{trechosDaResposta(t).map((x, i) => (x.negrito ? <b key={i}>{x.texto}</b> : <span key={i}>{x.texto}</span>))}</>;
 const iconeKpi = (l: string) => (/lead|quent/i.test(l) ? Users : /convers|resultado/i.test(l) ? Target : ChartColumn);
@@ -38,7 +38,8 @@ export function BlocoView({ b }: { b: Bloco }) {
       </>);
     case "memoria": return (
       <div className="a2-card"><Rotulo>Memória da empresa</Rotulo>
-        {d.memoria.length === 0 ? <span className="a2-note">Ainda não guardei nada sobre a sua empresa.</span> : d.memoria.slice(0, 4).map((m) => (
+        {cadastroEmpresa(d.empresa).slice(0, 2).map((c) => <div key={c.id} style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><span style={{ flex: 1 }}><span className="a2-note" style={{ display: "block" }}>{c.rotulo}</span><b style={{ fontWeight: 600 }}>{c.texto}</b></span><span className="a2-tag">SPY</span></div>)}
+        {d.memoria.length === 0 ? <span className="a2-note">Ainda não aprendi mais nada. Vou guardando conforme conversamos.</span> : d.memoria.slice(0, 4).map((m) => (
           <div key={m.id} style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><span style={{ flex: 1 }}><span className="a2-note" style={{ display: "block" }}>{ROT(m.category)}</span><b style={{ fontWeight: 600 }}>{m.content}</b></span><span className="a2-tag">{m.is_platform_wide ? "Padrão" : "Empresa"}</span></div>))}
       </div>);
     case "uso": return (

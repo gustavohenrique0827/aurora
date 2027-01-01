@@ -3,7 +3,7 @@ import { carregarAprovacoes, carregarCanais, carregarConectores, carregarFeed, c
 
 /** Tudo que as telas mostram vem do SPY (RLS decide o que cada pessoa vê). Falha de uma fonte nunca derruba as outras. */
 export interface Dados2 {
-  empresa: { id: string; nome: string; plano: string | null } | null;
+  empresa: { id: string; nome: string; plano: string | null; nicho?: string | null; fuso?: string | null; modulos?: Record<string, boolean> } | null;
   resumo: ResumoEmpresa | null;
   feed: ItemFeed[]; aprovacoes: any[]; metas: any[]; canais: any[];
   conectores: { automacoes: any[]; google: any[] };
@@ -34,7 +34,7 @@ export async function carregarTudo(tenantId: string): Promise<Dados2> {
   const iniMes = new Date(); iniMes.setDate(1); iniMes.setHours(0, 0, 0, 0);
   const iniUso = new Date(Math.min(+iniMes, Date.now() - 7 * 86400000));
   const [emp, resumo, feed, aprovacoes, metas, canais, conectores, agentes, memoria, auditoria, biblioteca, programadas, usoMes, audSem] = await Promise.all([
-    seguro(Promise.resolve(db?.from("tenants").select("id,name,plan").eq("id", tenantId).maybeSingle()).then((r: any) => (r?.data ? { id: r.data.id, nome: r.data.name, plano: r.data.plan ?? null } : null)), null),
+    seguro(Promise.resolve(db?.from("tenants").select("id,name,plan,niche,timezone,modules").eq("id", tenantId).maybeSingle()).then((r: any) => (r?.data ? { id: r.data.id, nome: r.data.name, plano: r.data.plan ?? null, nicho: r.data.niche ?? null, fuso: r.data.timezone ?? null, modulos: (r.data.modules && typeof r.data.modules === "object" ? r.data.modules : {}) as Record<string, boolean> } : null)), null),
     seguro(carregarResumoEmpresa(), null), seguro(carregarFeed(tenantId), []), seguro(carregarAprovacoes(tenantId), []),
     seguro(carregarMetas(tenantId), []), seguro(carregarCanais(tenantId), []), seguro(carregarConectores(tenantId), { automacoes: [], google: [] }),
     seguro(Promise.resolve(db?.from("aurora_agents").select("id,name,role,description,active,last_execution_at").eq("tenant_id", tenantId).order("name")).then((r: any) => r?.data ?? []), []),
@@ -77,3 +77,23 @@ export const planoNome = (p?: string | null) => (!p ? "—" : /^ent/i.test(p) ? 
 export const whatsConectados = (canais: any[]) => ({ ok: canais.filter((c) => String(c.status).toUpperCase() === "CONNECTED").length, total: canais.length });
 const ACOES: Record<string, string> = { atividade_criada: "registrou uma atividade", lead_atualizado: "atualizou um lead", memoria_comercial_atualizada: "atualizou a memória comercial", memoria_comercial_criada: "guardou algo na memória comercial", nota_adicionada: "adicionou uma nota", tarefa_criada: "criou uma tarefa", reuniao_criada: "agendou uma reunião", sla_resposta: "respondeu dentro do prazo (SLA)", sla_ignorado: "avisou sobre um prazo de resposta perdido", lead_criado: "cadastrou um lead", lead_desqualificado_pessoal: "descartou um contato pessoal" };
 export const acaoLegivel = (a: string) => ACOES[a] ?? a.replace(/_/g, " ");
+
+/** Agentes que a empresa tem por módulo ligado no SPY (o cadastro real), para quando a tabela de agentes está vazia. */
+export const AGENTES_POR_MODULO: { mod: string; nome: string; desc: string; chave: RegExp }[] = [
+  { mod: "agente_secreto", nome: "Agente Secreto", desc: "Atendimento aos clientes no WhatsApp", chave: /secreto/i },
+  { mod: "agente_interno", nome: "Agente Interno", desc: "Apoio à equipe nos grupos por departamento", chave: /interno/i },
+  { mod: "radar", nome: "Radar de Oportunidades", desc: "Identificação de oportunidades", chave: /radar/i },
+  { mod: "chatbot", nome: "Chatbot", desc: "Atendimento automático", chave: /chatbot/i },
+  { mod: "cs", nome: "Customer Success", desc: "Acompanhamento de clientes", chave: /customer|\bcs\b/i },
+  { mod: "closer", nome: "Closer", desc: "Fechamento de vendas", chave: /closer/i },
+  { mod: "sdr", nome: "SDR", desc: "Qualificação de leads", chave: /sdr|pr[eé]-venda/i },
+];
+/** Fatos do cadastro da empresa no SPY, mostrados como memória de origem "SPY" (nada é gravado nem inventado). */
+export function cadastroEmpresa(e: Dados2["empresa"]): { id: string; rotulo: string; texto: string }[] {
+  if (!e) return [];
+  const l = [{ id: "c-nome", rotulo: "Sobre a empresa", texto: e.nome }];
+  if (e.nicho) l.push({ id: "c-nicho", rotulo: "Segmento", texto: e.nicho });
+  if (e.fuso) l.push({ id: "c-fuso", rotulo: "Fuso horário", texto: e.fuso });
+  if (e.plano) l.push({ id: "c-plano", rotulo: "Plano", texto: planoNome(e.plano) });
+  return l;
+}

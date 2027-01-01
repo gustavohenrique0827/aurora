@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Building2, Bot, Check, Library, Workflow, Link2, Brain, Gauge, Users, Sun, MessageSquare, Calendar, Mail, Folder, LayoutGrid, UserRound, ChevronRight, Plus, Trash2, Zap, Target, ChartColumn, RefreshCw, TrendingUp, Radar as R } from "lucide-react";
 import { useA2 } from "./ctx";
 import { ASSUNTOS } from "./Aurora2";
-import { esquecerMemoria, planoNome, whatsConectados } from "./dados2";
+import { AGENTES_POR_MODULO, cadastroEmpresa, esquecerMemoria, planoNome, whatsConectados } from "./dados2";
 import { Botao, Esqueleto, Filtros, Linha, Topo, Vazio, ic, Rotulo, real } from "./ui";
 import { diaSemanaMes } from "../lib/tempo";
 
@@ -33,7 +33,9 @@ const DESIGN = [
 ];
 export function Agentes() {
   const a = useA2(); const reais = a.dados.agentes;
-  const faltam = DESIGN.filter((g) => !g.ativa && !reais.some((x) => g.chave.test(x.name)));
+  const mods = a.dados.empresa?.modulos ?? {};
+  const porModulo = AGENTES_POR_MODULO.filter((m) => mods[m.mod] && !reais.some((x) => m.chave.test(x.name)));
+  const faltam = DESIGN.filter((g) => !g.ativa && !reais.some((x) => g.chave.test(x.name)) && !porModulo.some((m) => m.chave.test(g.n)));
   return (
     <>
       <Topo titulo="Agentes" voltar={a.voltar} />
@@ -42,6 +44,7 @@ export function Agentes() {
         <Linha icone={Bot} t1="Aurora Central" t2="Coordenação e inteligência geral" tag="Ativa" onClick={() => a.enviarNova("Me explique o que a Aurora Central faz")} />
         {!a.dados.carregado && <Esqueleto n={3} />}
         {reais.map((x) => <Linha key={x.id} icone={Bot} t1={x.name} t2={[x.role ?? x.description, x.last_execution_at ? `última execução ${diaSemanaMes(x.last_execution_at)}` : ""].filter(Boolean).join(" · ")} tag={x.active ? "Ativa" : "Pausada"} onClick={() => a.enviarNova(`Me explique o que o agente ${x.name} faz e quais permissões ele tem`)} />)}
+        {porModulo.map((m) => <Linha key={m.mod} icone={Bot} t1={m.nome} t2={m.desc} tag="Módulo ligado" onClick={() => a.enviarNova(`Me explique o que o agente ${m.nome} faz e quais permissões ele tem`)} />)}
         {faltam.length > 0 && <><Rotulo>Propostos</Rotulo>{faltam.map((g) => <Linha key={g.n} icone={g.i} t1={g.n} t2={g.d} tag="Proposto" />)}</>}
         <p className="a2-note">Cada agente tem ficha com função, fontes, permissões e histórico.</p>
       </div>
@@ -79,7 +82,8 @@ export function Memoria() {
       <Topo titulo="Memória da Aurora" voltar={a.voltar} />
       <div className="a2-body">
         <Filtros<N> itens={(["Tudo", "Pessoal", "Empresarial", "Projetos"] as N[]).map((x) => ({ id: x, nome: x }))} valor={n} mudar={setN} />
-        {l.length === 0 ? <Vazio titulo="Nada guardado aqui" texto="Quando eu aprender algo útil neste nível, aparece aqui com a origem." estado="assistente" />
+        {(n === "Tudo" || n === "Empresarial") && cadastroEmpresa(a.dados.empresa).map((c) => <Linha key={c.id} icone={Building2} t1={c.texto} t2={`${c.rotulo} · origem: cadastro no SPY`} tag="SPY" />)}
+        {l.length === 0 ? <Vazio titulo="A Aurora ainda não aprendeu mais nada" texto="Conforme você conversa com ela e ela atende os seus clientes, o que for útil aparece aqui com a origem." estado="assistente" acao={<Botao pequeno onClick={() => a.enviarNova("Guarde uma informação importante sobre a minha empresa")}>Ensinar algo à Aurora</Botao>} />
           : l.map((m) => <Linha key={m.id} icone={Brain} t1={m.content} t2={m.is_platform_wide ? "Origem: padrão da Aurora" : "Origem: aprendido com a sua empresa"} tag={CAT[m.category] ?? ROT[nivel(m.category)]} onClick={() => a.enviarNova(`Quero corrigir esta memória: ${m.content}`)} fim={!a.perfil.isAdmin ? undefined : <button className="a2-ib" aria-label="Esquecer este item" onClick={async (e) => { e.stopPropagation(); if (!confirm(`Esquecer este item?\n\n${m.content}`)) return; const er = await esquecerMemoria(m.id); a.aviso(er ?? "Pronto, esqueci esse item."); if (!er) a.recarregarDados(); }}>{ic(Trash2, 20)}</button>} />)}
         <p className="a2-note">Cada item mostra de onde veio: conversa no app, WhatsApp ou SPY. Você pode corrigir e excluir.</p>
       </div>
