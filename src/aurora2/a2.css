@@ -174,8 +174,8 @@ html[data-tema="claro"] .a2-ub { color: var(--brand); }
 .a2-row.a2-pick { border-width: 1.5px; }
 
 /* no app instalado o iOS pode deixar faixas em cima e embaixo da tela: elas ficam da mesma cor do app */
-html:has(.a2), html:has(.a2) body { background: #150424; }
-html[data-tema="claro"]:has(.a2), html[data-tema="claro"]:has(.a2) body { background: #FBF9FF; }
+html:has(.a2), html:has(.a2) body { background: #150424 !important; }
+html[data-tema="claro"]:has(.a2), html[data-tema="claro"]:has(.a2) body { background: #FBF9FF !important; }
 .a2 { position: fixed; inset: 0; width: 100%; height: auto; }
 html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
 .a2-nav { padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
