@@ -89,6 +89,9 @@ export function Inicio({ nome }: { nome: string }) {
   const a = useA2(); const [t, setT] = useState(""); const dg = useDiag(); const seg = useRef<any>(0);
   const h = new Date().getHours(); const saud = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
   const top = a.dados.feed.find((f) => f.tipo === "insight");
+  // medição automática, uma vez, no app instalado (para achar o vão da barra de baixo); toque na caixa para fechar
+  useEffect(() => { try { if ((navigator as any).standalone && !localStorage.getItem("a2_diag_v1")) { const t = setTimeout(() => { dg.medir(); localStorage.setItem("a2_diag_v1", "1"); }, 1500); return () => clearTimeout(t); } } catch { /* sem armazenamento */ } return undefined; // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <>
       <div className="a2-top">

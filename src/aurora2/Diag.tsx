@@ -22,5 +22,5 @@ export function useDiag() {
 }
 export function DiagVista({ txt, fechar }: { txt: string; fechar: () => void }) {
   useEffect(() => { const t = setTimeout(fechar, 60000); return () => clearTimeout(t); }, [fechar]);
-  return <pre onClick={fechar} style={{ position: "absolute", left: 8, right: 8, top: 90, zIndex: 50, margin: 0, padding: 12, background: "#000c", color: "#CBFF9C", font: "12px/1.4 ui-monospace,monospace", borderRadius: 12, whiteSpace: "pre-wrap" }}>{txt}</pre>;
+  return <><i style={{ position: "fixed", left: 0, right: 0, bottom: 0, height: 6, background: "#CBFF9C", zIndex: 99, pointerEvents: "none" }} /><i style={{ position: "fixed", left: 0, right: 0, top: 0, height: 6, background: "#FF4FD8", zIndex: 99, pointerEvents: "none" }} /><pre onClick={fechar} style={{ position: "absolute", left: 8, right: 8, top: 90, zIndex: 50, margin: 0, padding: 12, background: "#000c", color: "#CBFF9C", font: "12px/1.4 ui-monospace,monospace", borderRadius: 12, whiteSpace: "pre-wrap" }}>{"FAIXA VERDE = fim da tela do app (embaixo). ROSA = começo (em cima).\nToque aqui para fechar.\n\n" + txt}</pre></>;
 }
