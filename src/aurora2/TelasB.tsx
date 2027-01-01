@@ -78,7 +78,7 @@ export function ConversaTela() {
   const sub = a.ocupado ? "Trabalhando no seu pedido" : /configura|alerta|conex|mem[oó]ria|uso/i.test(a.conv.titulo) ? "Configurações pelo chat" : "Inteligência Comercial";
   return (
     <>
-      <TopoChat estado={a.ocupado ? "analisando" : "assistente"} sub={sub} voltar={a.voltar} sino={() => a.aba("radar")} />
+      <TopoChat estado={a.ocupado ? "analisando" : "assistente"} sub={sub} voltar={a.voltar} sino={() => a.ir("avisos")} />
       <div className="a2-chat" role="log" aria-live="polite">
         {a.conv.msgs.length === 0 && <div className="a2-msg"><div className="a2-av"><CapivaraPequena tamanho={32} /></div><div className="a2-ab"><div className="bub">Oi! Me conte o que você quer ver ou fazer. Eu busco no seu SPY e, se for enviar algo, peço a sua aprovação antes.</div></div></div>}
         {a.conv.msgs.map((m) => <Bolha key={m.id} m={m} />)}

@@ -33,7 +33,7 @@ export function Radar() {
   const l = itens.filter((i) => i.cat === f);
   return (
     <>
-      <Topo titulo="Radar" fim={<button className="a2-ib" aria-label="Avisos" onClick={() => a.enviarNova("Quais avisos novos eu tenho?")}>{ic(Bell, 20)}</button>} />
+      <Topo titulo="Radar" fim={<button className="a2-ib" aria-label="Avisos" onClick={() => a.ir("avisos")}>{ic(Bell, 20)}</button>} />
       <div className="a2-body">
         <p className="a2-muted" style={{ margin: "-4px 0 0" }}>O que a Aurora encontrou no SPY sem você pedir.</p>
         <Filtros<Cat> itens={[{ id: "oportunidades", nome: "Oportunidades" }, { id: "riscos", nome: "Riscos" }, { id: "pendencias", nome: "Pendências" }, { id: "recomendacoes", nome: "Recomendações" }]} valor={f} mudar={setF} />
@@ -140,3 +140,32 @@ export function Automacoes() {
   );
 }
 export { Bot, Users, RefreshCw };
+
+const ICONE_AVISO = { aprovacao: ShieldCheck, insight: TrendingUp, aviso: Bell, tarefa: Clock };
+export function Avisos() {
+  const a = useA2(); const [f, setF] = useState<"todos" | "novos">("todos");
+  const l = f === "novos" ? a.avisos.filter((x) => !x.lido) : a.avisos;
+  const abrir = (x: (typeof a.avisos)[number]) => {
+    a.lerAviso(x.id);
+    if (x.tipo === "aprovacao" && x.ref) a.abrirAprovacao(x.ref);
+    else if (x.tipo === "insight") a.ir("oportunidade", { id: x.id, cat: "recomendacoes", titulo: x.titulo, texto: x.texto, quando: x.quando, gravidade: x.gravidade });
+  };
+  const est = a.notif;
+  return (
+    <>
+      <Topo titulo="Avisos" voltar={a.voltar} fim={a.naoLidos > 0 ? <button className="a2-btn t sm" onClick={a.lerTodos}>Marcar como lidos</button> : undefined} />
+      <div className="a2-body">
+        <div className="a2-card">
+          <div style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 600 }}><span style={{ color: "var(--ink)" }}>{ic(Bell, 18)}</span>Notificações no celular</div>
+          {est === "ativas" && <span className="a2-note" style={{ fontSize: 14 }}>Ativadas. A Aurora avisa com um pop-up quando aparecer uma aprovação, um risco ou uma oportunidade nova.</span>}
+          {est === "pedir" && <><span className="a2-note" style={{ fontSize: 14 }}>Ative para receber um pop-up do sistema quando a Aurora encontrar algo que precisa de você.</span><Botao onClick={a.ativarNotif}>Ativar notificações</Botao></>}
+          {est === "bloqueada" && <span className="a2-note" style={{ fontSize: 14 }}>Estão bloqueadas neste aparelho. No iPhone: Ajustes → Notificações → Aurora → Permitir notificações.</span>}
+          {est === "indisponivel" && <span className="a2-note" style={{ fontSize: 14 }}>Este navegador não mostra pop-up. No iPhone, abra pelo ícone na Tela de Início (iOS 16.4 ou mais novo).</span>}
+        </div>
+        <Filtros<"todos" | "novos"> itens={[{ id: "todos", nome: "Todos" }, { id: "novos", nome: `Novos${a.naoLidos ? ` (${a.naoLidos})` : ""}` }]} valor={f} mudar={setF} />
+        {!a.dados.carregado ? <Esqueleto /> : l.length === 0 ? <Vazio titulo={f === "novos" ? "Nada novo" : "Sem avisos"} texto="Quando a Aurora encontrar algo no SPY, aparece aqui." estado="assistente" />
+          : l.map((x) => <Linha key={x.id} icone={ICONE_AVISO[x.tipo]} t1={x.titulo} t2={x.texto} tag={x.lido ? undefined : "Novo"} onClick={() => abrir(x)} />)}
+      </div>
+    </>
+  );
+}

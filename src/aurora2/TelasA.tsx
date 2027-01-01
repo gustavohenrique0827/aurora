@@ -98,7 +98,7 @@ export function Inicio({ nome }: { nome: string }) {
         <button className="a2-ib" aria-label="Abrir menu" onClick={a.abrirMenu}>{ic(Menu)}</button>
         <span className="av"><CapivaraPequena tamanho={40} /></span>
         <div className="tt" onPointerDown={() => { seg.current = setTimeout(dg.medir, 1000); }} onPointerUp={() => clearTimeout(seg.current)} onPointerLeave={() => clearTimeout(seg.current)}><b>Aurora</b><span>{a.dados.empresa?.nome ?? "Sua empresa"} · empresa ativa</span></div>
-        <button className="a2-ib" aria-label="Avisos" onClick={() => a.aba("radar")}>{ic(Bell, 20)}</button>
+        <button className="a2-ib a2-bell" aria-label={a.naoLidos ? `Avisos, ${a.naoLidos} novos` : "Avisos"} onClick={() => a.ir("avisos")}>{ic(Bell, 20)}{a.naoLidos > 0 && <i className="a2-dot">{a.naoLidos > 9 ? "9+" : a.naoLidos}</i>}</button>
       </div>
       <div className="a2-body">
         <h1 style={{ fontSize: 26, fontWeight: 800, marginTop: 0 }}>{saud}, {nome}.</h1>
