@@ -112,3 +112,108 @@ export async function carregarResumoEmpresa(): Promise<ResumoEmpresa> {
     } : null,
   };
 }
+
+// ── telas "Acompanhar" (só leitura; a RLS do SPY decide o que cada pessoa enxerga) ──
+export interface ItemFeed { id: string; tipo: "insight" | "aviso"; titulo: string; texto: string; quando: string; gravidade?: string; link?: string | null; lido?: boolean }
+
+export async function carregarFeed(tenantId: string): Promise<ItemFeed[]> {
+  if (!supabase) return [];
+  const [i, n] = await Promise.all([
+    supabase.from("aurora_insights").select("id,title,description,severity,detected_at,status,recommended_action").eq("tenant_id", tenantId).order("detected_at", { ascending: false }).limit(30),
+    supabase.from("notifications").select("id,title,description,created_at,link_url,is_read").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(40),
+  ]);
+  const insights: ItemFeed[] = (i.data ?? []).filter((x: any) => !/resolvid|descartad|ignorad/i.test(x.status ?? "")).map((x: any) => ({
+    id: `i${x.id}`, tipo: "insight", titulo: x.title, texto: [x.description, x.recommended_action ? `Sugestão: ${x.recommended_action}` : ""].filter(Boolean).join("\n"), quando: x.detected_at, gravidade: x.severity,
+  }));
+  const avisos: ItemFeed[] = (n.data ?? []).map((x: any) => ({ id: `n${x.id}`, tipo: "aviso", titulo: x.title, texto: x.description ?? "", quando: x.created_at, link: x.link_url, lido: x.is_read }));
+  return [...insights, ...avisos].sort((a, b) => +new Date(b.quando) - +new Date(a.quando));
+}
+
+/** Reuniões e tarefas com prazo dos próximos 30 dias (e as de hoje), para a agenda "Próximos". */
+export async function carregarProximos(tenantId: string): Promise<{ reunioes: any[]; tarefas: any[] }> {
+  if (!supabase) return { reunioes: [], tarefas: [] };
+  const ini = new Date(); ini.setHours(0, 0, 0, 0);
+  const fim = new Date(ini.getTime() + 30 * 86400000);
+  const [r, t] = await Promise.all([
+    supabase.from("reunioes").select("id,leadName,companyName,closerName,scheduledAt,status").eq("tenant_id", tenantId).eq("status", "Agendada").gte("scheduledAt", ini.toISOString()).lte("scheduledAt", fim.toISOString()).order("scheduledAt").limit(60),
+    supabase.from("tasks").select("id,title,status,priority,due_date").eq("tenant_id", tenantId).is("deleted_at", null).not("status", "in", "(Concluída,Cancelado)").gte("due_date", ini.toISOString()).lte("due_date", fim.toISOString()).order("due_date").limit(80),
+  ]);
+  return { reunioes: r.data ?? [], tarefas: t.data ?? [] };
+}
+
+/** O que a Aurora fez (só ação, quem pediu e quando; o conteúdo técnico da ação não é mostrado). */
+export async function carregarAtividade(tenantId: string): Promise<Array<{ id: string; ator: string; acao: string; quando: string }>> {
+  if (!supabase) return [];
+  const { data } = await supabase.from("aurora_audit_log").select("id,actor,action,created_at").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(60);
+  return (data ?? []).map((x: any) => ({ id: x.id, ator: x.actor, acao: x.action, quando: x.created_at }));
+}
+
+/** Disparos de mensagem esperando um "pode ir" (a aprovação em si continua sendo feita no SPY). */
+export async function carregarAprovacoes(tenantId: string): Promise<any[]> {
+  if (!supabase) return [];
+  const { data } = await supabase.from("tenant_message_triggers").select("id,descricao,status,resumo_interpretado,mensagem_sugerida,leads_encontrados,canal,created_at")
+    .eq("tenant_id", tenantId).eq("status", "aguardando_confirmacao").order("created_at", { ascending: false }).limit(20);
+  return (data ?? []).map((x: any) => ({ ...x, total: Array.isArray(x.leads_encontrados) ? x.leads_encontrados.length : null, leads_encontrados: undefined }));
+}
+
+export async function carregarBiblioteca(tenantId: string): Promise<{ propostas: any[]; conteudos: any[] }> {
+  if (!supabase) return { propostas: [], conteudos: [] };
+  const [p, c] = await Promise.all([
+    supabase.from("proposals").select("id,titulo,cliente,valor,status,validade,link_pdf,created_at").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(60),
+    supabase.from("marketing_content").select("id,title,platform,status,publish_date,created_at").eq("tenant_id", tenantId).is("deleted_at", null).neq("status", "ideia").order("created_at", { ascending: false }).limit(60),
+  ]);
+  return { propostas: p.data ?? [], conteudos: c.data ?? [] };
+}
+
+export async function carregarMetas(tenantId: string): Promise<any[]> {
+  if (!supabase) return [];
+  const mes = new Date().toISOString().slice(0, 7);
+  const { data } = await supabase.from("finance_metas").select("id,nome,tipo,mes,valor_meta,valor_realizado").eq("tenant_id", tenantId).eq("mes", mes).order("nome").limit(50);
+  return data ?? [];
+}
+
+// ── mais telas (só leitura). Colunas com segredo (chaves, tokens, QR code) NUNCA são pedidas ao banco ──
+export async function carregarRelatorios(tenantId: string): Promise<any[]> {
+  if (!supabase) return [];
+  const { data } = await supabase.from("relatorio_links").select("areas,inicio,fim,criado_em,expira_em").eq("tenant_id", tenantId).order("criado_em", { ascending: false }).limit(40);
+  return data ?? [];
+}
+
+export async function carregarEspacos(tenantId: string): Promise<{ paginas: any[]; formularios: any[] }> {
+  if (!supabase) return { paginas: [], formularios: [] };
+  const [p, f] = await Promise.all([
+    supabase.from("marketing_landing_pages").select("id,name,title,url,status,views,conversions,hospedada").eq("tenant_id", tenantId).is("deleted_at", null).order("created_at", { ascending: false }).limit(50),
+    supabase.from("marketing_forms").select("id,name,description,active,created_at").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(50),
+  ]);
+  return { paginas: p.data ?? [], formularios: f.data ?? [] };
+}
+
+export async function carregarCanais(tenantId: string): Promise<any[]> {
+  if (!supabase) return [];
+  const { data } = await supabase.from("whatsapp_instances").select("id,name,phone,status,provider,finalidade").eq("tenant_id", tenantId).order("name").limit(80);
+  return data ?? [];
+}
+
+export async function carregarConectores(tenantId: string): Promise<{ automacoes: any[]; google: any[] }> {
+  if (!supabase) return { automacoes: [], google: [] };
+  const [a, g] = await Promise.all([
+    supabase.from("automation_connections").select("id,nome,ativo,gatilho_tipo").eq("tenant_id", tenantId).order("nome").limit(50),
+    supabase.from("google_calendar_connections").select("id,google_email,status,connected_at,last_sync_at").eq("tenant_id", tenantId).limit(20),
+  ]);
+  return { automacoes: a.data ?? [], google: g.data ?? [] };
+}
+
+/** Exportações agendadas por e-mail (o que o SPY roda sozinho em dia e hora marcados). */
+export async function carregarProgramadas(tenantId: string): Promise<any[]> {
+  if (!supabase) return [];
+  const { data } = await supabase.from("scheduled_exports").select("id,email,weekday,time,active").eq("tenant_id", tenantId).order("weekday").limit(30);
+  return data ?? [];
+}
+
+/** Disparos de mensagem que já passaram pela aprovação (aprovados, executados ou com erro). */
+export async function carregarHistoricoAprovacoes(tenantId: string): Promise<any[]> {
+  if (!supabase) return [];
+  const { data } = await supabase.from("tenant_message_triggers").select("id,descricao,status,resumo_interpretado,aprovado_em,executado_em,created_at,canal,erro")
+    .eq("tenant_id", tenantId).neq("status", "aguardando_confirmacao").order("created_at", { ascending: false }).limit(30);
+  return data ?? [];
+}
