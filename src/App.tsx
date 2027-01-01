@@ -4,6 +4,9 @@ import { supabase, sessaoValida } from "./lib/supabase";
 import { carregarPerfil, listarReunioes, listarTarefas, type Perfil } from "./lib/dados";
 import Login from "./pages/Login";
 import AuroraApp from "./pages/AuroraApp";
+import Aurora2 from "./aurora2/Aurora2";
+import Login2 from "./aurora2/Login2";
+const V1 = typeof location !== "undefined" && (new URLSearchParams(location.search).get("v") === "1" || localStorage.getItem("aurora_v1") === "1");
 import { PrefsProvider } from "./lib/preferencias";
 
 class Protecao extends Component<{ children: ReactNode }, { caiu: boolean }> {
@@ -63,8 +66,9 @@ function Conteudo() {
   }, [perfil, recarregar]);
 
   if (sessao === undefined) return <div className="aa-boot" />;
-  if (!sessao) return <Login />;
+  if (!sessao) return V1 ? <Login /> : <Login2 />;
   if (!perfil) return <div className="aa-boot" />;
+  if (!V1) return <Aurora2 key={perfil.id} perfil={perfil} tasks={tasks} reunioes={reunioes} recarregar={() => void recarregar()} onSair={() => supabase?.auth.signOut({ scope: "local" })} />;
   return <AuroraApp key={perfil.id} perfil={perfil} tasks={tasks} reunioes={reunioes} recarregar={() => void recarregar()} onSair={() => supabase?.auth.signOut({ scope: "local" })} />;
 }
 

@@ -1,0 +1,81 @@
+import type { ReactNode } from "react";
+import { ArrowLeft, ChevronRight, Plus, Mic, Send, Bell, Check } from "lucide-react";
+import { CapivaraPequena, type Estado } from "./Capivara";
+
+export const SW = 1.8;
+export const ic = (I: any, s = 22) => <I size={s} strokeWidth={SW} strokeLinecap="round" strokeLinejoin="round" aria-hidden />;
+
+export function Topo({ titulo, sub, voltar, fim }: { titulo: string; sub?: string; voltar?: () => void; fim?: ReactNode }) {
+  return (
+    <div className="a2-top">
+      {voltar && <button className="a2-ib" onClick={voltar} aria-label="Voltar">{ic(ArrowLeft)}</button>}
+      <h1>{titulo}{sub && <span className="sub">{sub}</span>}</h1>
+      {fim}
+    </div>
+  );
+}
+export function Botao({ t = "p", pequeno, ...r }: { t?: "p" | "s" | "t"; pequeno?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button {...r} className={`a2-btn ${t}${pequeno ? " sm" : ""} ${r.className ?? ""}`} />;
+}
+export function Filtros<T extends string>({ itens, valor, mudar }: { itens: { id: T; nome: string }[]; valor: T; mudar: (v: T) => void }) {
+  return <div className="a2-chips" role="tablist">{itens.map((i) => <button key={i.id} role="tab" aria-selected={valor === i.id} className={`a2-chip${valor === i.id ? " on" : ""}`} onClick={() => mudar(i.id)}>{i.nome}</button>)}</div>;
+}
+export function Linha({ icone, t1, t2, fim, onClick, tag, on }: { icone?: any; t1: string; t2?: string; fim?: ReactNode; onClick?: () => void; tag?: string; on?: boolean }) {
+  const corpo = (
+    <>
+      {icone && <span className="a2-ico">{ic(icone)}</span>}
+      <span className="tx"><span className="t1">{t1}</span>{t2 && <span className="t2">{t2}</span>}</span>
+      {tag && <span className="a2-tag">{tag}</span>}
+      {fim ?? (onClick && <span className="chev">{ic(ChevronRight, 20)}</span>)}
+    </>
+  );
+  return onClick ? <button className={`a2-row${on ? " a2-pick on" : ""}`} onClick={onClick}>{corpo}</button> : <div className="a2-row">{corpo}</div>;
+}
+export function Toggle({ on, mudar, nome }: { on: boolean; mudar: (v: boolean) => void; nome: string }) {
+  return <button role="switch" aria-checked={on} aria-label={nome} className="a2-sw" onClick={() => mudar(!on)} />;
+}
+export function Medidor({ pct }: { pct: number }) { return <div className="a2-meter" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} /></div>; }
+export function Vazio({ titulo, texto, estado = "inatividade", acao }: { titulo: string; texto: string; estado?: Estado; acao?: ReactNode }) {
+  return <div className="a2-hero" style={{ padding: "32px 24px" }}><CapivaraPequena estado={estado as any} tamanho={72} /><h3 style={{ fontSize: 18, fontWeight: 700 }}>{titulo}</h3><p>{texto}</p>{acao}</div>;
+}
+
+/** Campo de mensagem: cápsula com anexo, texto, microfone e envio redondo. Fica sempre visível nas telas de conversa e na Início. */
+export function Capsula({ valor, mudar, enviar, ocupado, placeholder = "Pergunte à Aurora...", voz, anexar }: { valor: string; mudar: (v: string) => void; enviar: () => void; ocupado?: boolean; placeholder?: string; voz?: () => void; anexar?: () => void }) {
+  return (
+    <form className="a2-cap" onSubmit={(e) => { e.preventDefault(); if (valor.trim() && !ocupado) enviar(); }}>
+      <div className="field">
+        <button type="button" className="ib" aria-label="Anexar" onClick={anexar}>{ic(Plus)}</button>
+        <textarea rows={1} value={valor} placeholder={placeholder} aria-label="Mensagem para a Aurora" onChange={(e) => mudar(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (valor.trim() && !ocupado) enviar(); } }} />
+        <button type="button" className="ib" aria-label="Falar" onClick={voz}>{ic(Mic)}</button>
+      </div>
+      <button type="submit" className="send" aria-label="Enviar" disabled={!valor.trim() || ocupado}>{ic(Send, 20)}</button>
+    </form>
+  );
+}
+export function Folha({ fechar, children, titulo }: { fechar: () => void; children: ReactNode; titulo: string }) {
+  return (
+    <div className="a2-scrim" onClick={fechar}>
+      <div className="a2-sheet" role="dialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}>
+        <div className="grab" />{children}
+      </div>
+    </div>
+  );
+}
+export const real = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+export const compacto = (n: number) => (Math.abs(n) >= 1e6 ? `R$ ${(n / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi` : Math.abs(n) >= 1e4 ? `R$ ${Math.round(n / 1e3)} mil` : real(n));
+
+/** Cabeçalho das telas de conversa: voltar, capivara pequena, nome, estado e sino. */
+export function TopoChat({ sub, voltar, sino }: { sub: string; voltar?: () => void; sino?: () => void }) {
+  return (
+    <div className="a2-top">
+      {voltar && <button className="a2-ib" onClick={voltar} aria-label="Voltar">{ic(ArrowLeft)}</button>}
+      <span className="av"><CapivaraPequena tamanho={40} /></span>
+      <div className="tt"><b>Aurora</b><span>{sub}</span></div>
+      <button className="a2-ib" aria-label="Avisos" onClick={sino}>{ic(Bell, 20)}</button>
+    </div>
+  );
+}
+export const Radio = ({ on }: { on: boolean }) => <span className={`a2-rad${on ? " on" : ""}`} aria-hidden />;
+export const Caixa = ({ on }: { on: boolean }) => <span className={`a2-cb${on ? " on" : ""}`} aria-hidden>{on && ic(Check, 16)}</span>;
+export const Rotulo = ({ children }: { children: ReactNode }) => <div className="a2-lbl">{children}</div>;
