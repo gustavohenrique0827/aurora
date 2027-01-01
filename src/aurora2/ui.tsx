@@ -1,16 +1,22 @@
 import type { ReactNode } from "react";
-import { Share2, ArrowLeft, ChevronRight, Plus, Mic, Send, Bell, Check } from "lucide-react";
+import { Menu, Share2, ArrowLeft, ChevronRight, Plus, Mic, Send, Bell, Check } from "lucide-react";
+import { useA2 } from "./ctx";
 import { CapivaraPequena, type Estado } from "./Capivara";
 
 export const SW = 1.8;
 export const ic = (I: any, s = 22) => <I size={s} strokeWidth={SW} strokeLinecap="round" strokeLinejoin="round" aria-hidden />;
 
-export function Topo({ titulo, sub, voltar, fim }: { titulo: string; sub?: string; voltar?: () => void; fim?: ReactNode }) {
+export function Topo({ titulo, sub, voltar, fim, semSino }: { titulo: string; sub?: string; voltar?: () => void; fim?: ReactNode; semSino?: boolean }) {
+  const a = useA2();
+  const volta = a.cheia ? (a.podeVoltar ? a.voltar : undefined) : voltar;
   return (
     <div className="a2-top">
-      {voltar && <button className="a2-ib" onClick={voltar} aria-label="Voltar">{ic(ArrowLeft)}</button>}
+      {volta ? <button className="a2-ib" onClick={volta} aria-label="Voltar">{ic(ArrowLeft)}</button>
+        : a.cheia ? <button className="a2-ib" onClick={a.abrirMenu} aria-label="Abrir menu">{ic(Menu)}</button> : null}
+      {a.cheia && <span className="av"><CapivaraPequena tamanho={32} /></span>}
       <h1>{titulo}{sub && <span className="sub">{sub}</span>}</h1>
       {fim}
+      {a.cheia && !semSino && <button className="a2-ib a2-bell" aria-label={a.naoLidos ? `Avisos, ${a.naoLidos} novos` : "Avisos"} onClick={() => a.ir("avisos")}>{ic(Bell, 20)}{a.naoLidos > 0 && <i className="a2-dot">{a.naoLidos > 9 ? "9+" : a.naoLidos}</i>}</button>}
     </div>
   );
 }
@@ -67,10 +73,10 @@ export const real = (n: number) => n.toLocaleString("pt-BR", { style: "currency"
 export const compacto = (n: number) => (Math.abs(n) >= 1e6 ? `R$ ${(n / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi` : Math.abs(n) >= 1e4 ? `R$ ${Math.round(n / 1e3)} mil` : real(n));
 
 /** Cabeçalho das telas de conversa: voltar, capivara pequena, nome, estado e sino. */
-export function TopoChat({ sub, voltar, sino, estado, compartilhar }: { sub: string; voltar?: () => void; sino?: () => void; estado?: Estado; compartilhar?: () => void }) {
+export function TopoChat({ sub, voltar, sino, estado, compartilhar, abrirMenu }: { abrirMenu?: () => void; sub: string; voltar?: () => void; sino?: () => void; estado?: Estado; compartilhar?: () => void }) {
   return (
     <div className="a2-top">
-      {voltar && <button className="a2-ib" onClick={voltar} aria-label="Voltar">{ic(ArrowLeft)}</button>}
+      {voltar ? <button className="a2-ib" onClick={voltar} aria-label="Voltar">{ic(ArrowLeft)}</button> : <button className="a2-ib" onClick={abrirMenu} aria-label="Abrir menu">{ic(Menu)}</button>}
       <span className="av"><CapivaraPequena estado={estado} tamanho={40} /></span>
       <div className="tt"><b>Aurora</b><span>{sub}</span></div>
       {compartilhar && <button className="a2-ib" aria-label="Compartilhar conversa" onClick={compartilhar}>{ic(Share2, 20)}</button>}

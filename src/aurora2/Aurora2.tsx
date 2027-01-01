@@ -19,7 +19,7 @@ import "./a2.css";
 
 const ABAS: { id: TelaId; nome: string; i: any }[] = [{ id: "inicio", nome: "Início", i: Home }, { id: "conversas", nome: "Chat", i: MessageSquare }, { id: "analises", nome: "Análises", i: ChartColumn }, { id: "radar", nome: "Radar", i: RadarIco }, { id: "mais", nome: "Mais", i: LayoutGrid }];
 const COM_BARRA = new Set<TelaId>(["inicio", "conversas", "analises", "radar", "mais", "tarefas", "automacoes", "agentes", "playbooks", "memoria", "conexoes", "uso", "oportunidade", "conta", "empresa"]);
-const BARRA_ATIVA: Partial<Record<TelaId, TelaId>> = { tarefas: "mais", automacoes: "mais", agentes: "mais", playbooks: "mais", memoria: "mais", conexoes: "mais", uso: "mais", oportunidade: "radar" };
+const BARRA_ATIVA: Partial<Record<TelaId, TelaId>> = { conversa: "conversas", tarefas: "mais", automacoes: "mais", agentes: "mais", playbooks: "mais", memoria: "mais", conexoes: "mais", uso: "mais", oportunidade: "radar" };
 
 const ler = <T,>(k: string, f: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } };
 const gravar = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem armazenamento */ } };
@@ -37,6 +37,7 @@ const ASSUNTOS: Record<string, { titulo: string; texto: string; blocos: Bloco[];
   configuracoes: { titulo: "Configurações", texto: "Ajusto aqui o que não tem efeito fora do app. O que envia algo a terceiros eu só faço com a sua confirmação.", blocos: [{ k: "config" }] },
 };
 
+const SEM_CHROME = new Set<TelaId>(["splash", "beneficios", "perfil", "empresas", "conectar", "voz"]);
 const SEM_CAMPO = new Set<TelaId>(["splash", "beneficios", "perfil", "empresas", "conectar", "inicio", "conversa", "voz"]);
 /** Campo "Pergunte à Aurora" presente em todas as telas que não têm o seu próprio; responde no chat principal. */
 function CampoAurora() {
@@ -210,6 +211,8 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
     abrirAviso: (id) => { const x = avisos.find((y) => y.id === id); if (!x) return; setLidos((l) => { const n = l.includes(id) ? l : [id, ...l].slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }); setFaixa(null); if (x.tipo === "aprovacao" && x.ref) abrirAprovacao(x.ref); else ir("avisos"); },
     lerAviso: (id) => setLidos((l) => { const n = l.includes(id) ? l : [id, ...l].slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }), lerTodos: () => setLidos((l) => { const n = [...avisos.map((x) => x.id), ...l].filter((v, i, a) => a.indexOf(v) === i).slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }),
     reunioes, avisos, naoLidos, notif, ativarNotif: () => { void pedirNotif().then((e) => { setNotif(e); aviso(e === "ativas" ? "Notificações ativadas." : e === "bloqueada" ? "O iPhone bloqueou as notificações. Ative em Ajustes." : "Este aparelho não aceita notificações aqui."); }); },
+    irChat: () => { setConvId("principal"); setMenu(false); setPilha([{ id: "conversa" }]); },
+    podeVoltar: pilha.length > 1, cheia: !SEM_CHROME.has(tela.id),
     abrirPrincipal: () => { setConvId("principal"); setMenu(false); ir("conversa"); }, menu, abrirMenu: () => setMenu(true), fecharMenu: () => setMenu(false), fazer: (a) => void fazer(a), abrirAssunto,
     novaConversa: () => { setRascunho(nova()); setConvId("__nova"); setMenu(false); ir("conversa"); },
     abrirConversa: (id) => { setConvId(id); setMenu(false); ir("conversa"); },
@@ -218,7 +221,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
     cfg, mudarCfg, aviso, sair: onSair, apro, abrirAprovacao, fecharAprovacao: () => setApro(null), aprovarEnviar: () => void aprovarEnviar(),
     tema: prefs.tema === "claro" ? "claro" : "escuro", mudarTema: (t) => { mudar({ tema: t }); aviso(`Tema ${t === "claro" ? "claro" : "escuro"} aplicado.`); },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [perfil, dados, tasks, papel, tela, conv, conversas, menu, npref, reunioes, avisos, naoLidos, notif, ocupado, erro, cfg, apro, prefs.tema, enviar, fazer, mudarCfg, abrirAprovacao, aprovarEnviar]);
+  }), [perfil, dados, tasks, papel, tela, conv, conversas, menu, pilha, npref, reunioes, avisos, naoLidos, notif, ocupado, erro, cfg, apro, prefs.tema, enviar, fazer, mudarCfg, abrirAprovacao, aprovarEnviar]);
 
   const nome = primeiroNome(perfil.nome);
   const T = tela.id;
@@ -255,9 +258,9 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
           {T === "empresa" && <Empresa />}
           {!SEM_CAMPO.has(T) && <CampoAurora />}
         </div>
-        {COM_BARRA.has(T) && (
+        {(COM_BARRA.has(T) || (T === "conversa" && conv.id === "principal")) && (
           <nav className="a2-nav" aria-label="Navegação principal">
-            {ABAS.map((a) => <button key={a.id} className={ativa === a.id ? "on" : ""} aria-current={ativa === a.id ? "page" : undefined} onClick={() => aba(a.id)}>{ic(a.i, 24)}{a.nome}</button>)}
+            {ABAS.map((a) => <button key={a.id} className={ativa === a.id ? "on" : ""} aria-current={ativa === a.id ? "page" : undefined} onClick={() => (a.id === "conversas" ? valor.irChat() : aba(a.id))}>{ic(a.i, 24)}{a.nome}</button>)}
           </nav>
         )}
         {menu && <Lateral />}

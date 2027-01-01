@@ -33,7 +33,7 @@ export function Radar() {
   const l = itens.filter((i) => i.cat === f);
   return (
     <>
-      <Topo titulo="Radar" fim={<button className="a2-ib" aria-label="Avisos" onClick={() => a.ir("avisos")}>{ic(Bell, 20)}</button>} />
+      <Topo titulo="Radar" />
       <div className="a2-body">
         <p className="a2-muted" style={{ margin: "-4px 0 0" }}>O que a Aurora encontrou no SPY sem você pedir.</p>
         <Filtros<Cat> itens={[{ id: "oportunidades", nome: "Oportunidades" }, { id: "riscos", nome: "Riscos" }, { id: "pendencias", nome: "Pendências" }, { id: "recomendacoes", nome: "Recomendações" }]} valor={f} mudar={setF} />
@@ -162,7 +162,7 @@ export function Avisos() {
   const est = a.notif; const pendentes = base.filter((x) => x.tipo === "aprovacao").length;
   return (
     <>
-      <Topo titulo="Avisos" voltar={a.voltar} fim={<>{a.naoLidos > 0 && <button className="a2-btn t sm" onClick={a.lerTodos}>Marcar como lidos</button>}<button className="a2-ib" aria-label="Preferências de aviso" aria-pressed={pref} onClick={() => setPref((p) => !p)}>{ic(Settings2, 20)}</button></>} />
+      <Topo titulo="Avisos" voltar={a.voltar} semSino fim={<>{a.naoLidos > 0 && <button className="a2-btn t sm" onClick={a.lerTodos}>Marcar como lidos</button>}<button className="a2-ib" aria-label="Preferências de aviso" aria-pressed={pref} onClick={() => setPref((p) => !p)}>{ic(Settings2, 20)}</button></>} />
       <div className="a2-body">
         {est !== "ativas" && (
           <div className="a2-card">

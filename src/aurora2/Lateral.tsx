@@ -17,7 +17,7 @@ export function Lateral() {
   const princ = a.conversas.find((c) => c.id === "principal");
   const par = a.conversas.filter((c) => c.id !== "principal").slice(0, 8);
   const mais = a.conversas.filter((c) => c.id !== "principal").length - par.length;
-  const ir = (id: TelaId) => { a.fecharMenu(); a.aba(id); };
+  const ir = (id: TelaId) => { a.fecharMenu(); a.aba("inicio"); a.ir(id); };
   return (
     <div className="a2-lat-scrim" onClick={a.fecharMenu}>
       <aside className="a2-lat" role="dialog" aria-label="Menu" onClick={(e) => e.stopPropagation()}>
@@ -27,7 +27,7 @@ export function Lateral() {
           <button className="a2-ib" aria-label="Fechar menu" onClick={a.fecharMenu}>{ic(X, 20)}</button>
         </div>
         <div className="lb">
-          <button className={"lp" + (a.conv.id === "principal" ? " on" : "")} onClick={a.abrirPrincipal}>
+          <button className={"lp" + (a.conv.id === "principal" ? " on" : "")} onClick={() => { a.fecharMenu(); a.irChat(); }}>
             {ic(Sparkles, 20)}<span><b>Chat principal</b><small>{princ?.msgs.slice(-1)[0]?.texto.slice(0, 48) || "Sua conversa de sempre com a Aurora"}</small></span>
           </button>
           <div className="ls"><span>Chats paralelos</span><button onClick={a.novaConversa} aria-label="Novo chat paralelo">{ic(Plus, 16)} Novo</button></div>
