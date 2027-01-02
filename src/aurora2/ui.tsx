@@ -14,7 +14,7 @@ export function Topo({ titulo, sub, voltar, fim, semSino }: { titulo: string; su
       {volta ? <button className="a2-ib" onClick={volta} aria-label="Voltar">{ic(ArrowLeft)}</button>
         : a.cheia && !a.largo ? <button className="a2-ib" onClick={a.abrirMenu} aria-label="Abrir menu">{ic(Menu)}</button> : null}
       {a.cheia && <span className="av"><CapivaraPequena tamanho={32} /></span>}
-      <h1>{a.cheia && <span className="marca">Aurora</span>}{titulo}{sub && <span className="sub">{sub}</span>}</h1>
+      <h1>{a.cheia ? <><span className="marca">Aurora</span><span className="sec">{titulo}{sub ? ` · ${sub}` : ""}</span></> : <>{titulo}{sub && <span className="sub">{sub}</span>}</>}</h1>
       {fim}
       {a.cheia && !semSino && <button className="a2-ib a2-bell" aria-label={a.naoLidos ? `Avisos, ${a.naoLidos} novos` : "Avisos"} onClick={() => a.ir("avisos")}>{ic(Bell, 20)}{a.naoLidos > 0 && <i className="a2-dot">{a.naoLidos > 9 ? "9+" : a.naoLidos}</i>}</button>}
     </div>
