@@ -9,7 +9,7 @@ import { diaSemanaMes } from "../lib/tempo";
 const ITENS = [
   { id: "empresas", i: Building2, n: "Empresas" }, { id: "agentes", i: Bot, n: "Agentes" }, { id: "tarefas", i: Check, n: "Tarefas e aprovações" },
   { id: "playbooks", i: Library, n: "Playbooks e biblioteca" }, { id: "automacoes", i: Workflow, n: "Automações" }, { id: "conexoes", i: Link2, n: "Conexões" },
-  { id: "memoria", i: Brain, n: "Memória da Aurora" }, { id: "uso", i: Gauge, n: "Plano e uso" }, { id: "leads", i: Users, n: "Leads" }, { id: "propostas", i: FileText, n: "Propostas" }, { id: "reunioes", i: Video, n: "Reuniões" }, { id: "equipe", i: Users, n: "Equipe e permissões" }, { id: "configuracoes", i: Sun, n: "Configurações" }, { id: "conta", i: UserRound, n: "Conta e segurança" },
+  { id: "memoria", i: Brain, n: "Memória da Aurora" }, { id: "uso", i: Gauge, n: "Plano e uso" }, { id: "leads", i: Users, n: "Leads" }, { id: "propostas", i: FileText, n: "Propostas" }, { id: "reunioes", i: Video, n: "Reuniões" }, { id: "clientes", i: Building2, n: "Clientes" }, { id: "contratos", i: FileText, n: "Contratos" }, { id: "equipe", i: Users, n: "Equipe e permissões" }, { id: "configuracoes", i: Sun, n: "Configurações" }, { id: "conta", i: UserRound, n: "Conta e segurança" },
 ];
 const PAPEL: Record<string, string> = { proprietario: "Proprietário", gestor: "Gestor", vendedor: "Vendedor", consultor: "Consultor" };
 export function Mais() {
@@ -20,7 +20,7 @@ export function Mais() {
       <div className="a2-body">
         <Linha icone={UserRound} t1={a.perfil.nome || "Você"} t2={`${a.papel ? PAPEL[a.papel] : "Usuário"} · ${a.dados.empresa?.nome ?? "Sua empresa"}`}
           fim={<button className="a2-tag" aria-label="Trocar tema" onClick={() => a.mudarTema(a.tema === "claro" ? "escuro" : "claro")}>{a.tema === "claro" ? "Claro" : "Dark"}</button>} />
-        <div>{ITENS.map((x) => <button key={x.id} className="a2-li" onClick={() => (x.id === "conta" ? a.ir("conta") : x.id === "empresas" ? a.ir("empresa") : x.id === "equipe" ? a.ir("equipe") : x.id === "leads" ? a.ir("leads") : x.id === "propostas" ? a.ir("propostas") : x.id === "reunioes" ? a.ir("reunioes") : a.abrirAssunto(x.id))}>{ic(x.i, 20)}<span>{x.n}</span><span style={{ flex: "none", color: "var(--mute)" }}>{ic(ChevronRight, 20)}</span></button>)}</div>
+        <div>{ITENS.map((x) => <button key={x.id} className="a2-li" onClick={() => (x.id === "conta" ? a.ir("conta") : x.id === "empresas" ? a.ir("empresa") : x.id === "equipe" ? a.ir("equipe") : x.id === "leads" ? a.ir("leads") : x.id === "propostas" ? a.ir("propostas") : x.id === "reunioes" ? a.ir("reunioes") : x.id === "clientes" ? a.ir("clientes") : x.id === "contratos" ? a.ir("contratos") : a.abrirAssunto(x.id))}>{ic(x.i, 20)}<span>{x.n}</span><span style={{ flex: "none", color: "var(--mute)" }}>{ic(ChevronRight, 20)}</span></button>)}</div>
         <Botao t="t" onClick={a.sair}>Sair</Botao>
       </div>
     </>

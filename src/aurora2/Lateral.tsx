@@ -5,7 +5,7 @@ import { CapivaraPequena } from "./Capivara";
 import { ic } from "./ui";
 
 const ATALHOS: { id: TelaId; nome: string; i: any }[] = [
-  { id: "empresa", nome: "Empresa", i: Building2 }, { id: "leads", nome: "Leads", i: Users }, { id: "propostas", nome: "Propostas", i: FileText }, { id: "reunioes", nome: "Reuniões", i: Video }, { id: "equipe", nome: "Equipe", i: Users }, { id: "analises", nome: "Análises", i: ChartColumn }, { id: "radar", nome: "Radar", i: R }, { id: "tarefas", nome: "Tarefas", i: ListChecks },
+  { id: "empresa", nome: "Empresa", i: Building2 }, { id: "leads", nome: "Leads", i: Users }, { id: "propostas", nome: "Propostas", i: FileText }, { id: "reunioes", nome: "Reuniões", i: Video }, { id: "clientes", nome: "Clientes", i: Building2 }, { id: "contratos", nome: "Contratos", i: FileText }, { id: "equipe", nome: "Equipe", i: Users }, { id: "analises", nome: "Análises", i: ChartColumn }, { id: "radar", nome: "Radar", i: R }, { id: "tarefas", nome: "Tarefas", i: ListChecks },
   { id: "automacoes", nome: "Automações", i: Workflow }, { id: "agentes", nome: "Agentes", i: Bot }, { id: "memoria", nome: "Memória", i: Brain },
   { id: "conexoes", nome: "Conexões", i: Link2 }, { id: "uso", nome: "Uso e plano", i: Gauge }, { id: "mais", nome: "Mais", i: LayoutGrid },
 ];
