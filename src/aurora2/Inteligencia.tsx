@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Filter, Users } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useA2 } from "./ctx";
-import { Esqueleto, Filtros, Linha, Rotulo, compacto } from "./ui";
+import { Erro, Esqueleto, Filtros, Linha, Rotulo, compacto } from "./ui";
 
 interface Funil { id: string; nome: string; etapas: string[] }
 
@@ -10,22 +10,25 @@ interface Funil { id: string; nome: string; etapas: string[] }
 export function FunilVista() {
   const a = useA2(); const tid = a.perfil.tenantId;
   const [funis, setFunis] = useState<Funil[] | null>(null); const [fid, setFid] = useState(""); const [cont, setCont] = useState<number[] | null>(null);
+  const [erro, setErro] = useState(false); const [tent, setTent] = useState(0);
   useEffect(() => {
     if (!supabase || !tid) { setFunis([]); return; }
-    void supabase.from("crm_funis").select("id,nome,etapas").eq("tenant_id", tid).eq("ativo", true).order("created_at").limit(10).then(({ data }) => {
+    void supabase.from("crm_funis").select("id,nome,etapas").eq("tenant_id", tid).eq("ativo", true).order("created_at").limit(10).then(({ data, error }) => {
+      if (error) { setErro(true); setFunis([]); return; }
       const l = ((data ?? []) as any[]).filter((f) => Array.isArray(f.etapas) && f.etapas.length).map((f) => ({ id: f.id, nome: f.nome, etapas: f.etapas as string[] }));
       setFunis(l); if (l[0]) setFid(l[0].id);
     });
-  }, [tid]);
+  }, [tid, tent]);
   const funil = funis?.find((f) => f.id === fid);
   useEffect(() => {
     if (!funil || !supabase || !tid) { setCont(null); return; }
     setCont(null); let vivo = true;
-    void Promise.all(funil.etapas.map((_, i) => supabase!.from("leads").select("id", { count: "exact", head: true }).eq("tenant_id", tid).eq("stageId", `${funil.id}-${i}`).is("deleted_at", null).then((r) => r.count ?? 0)))
-      .then((c) => { if (vivo) setCont(c); });
+    void Promise.all(funil.etapas.map((_, i) => supabase!.from("leads").select("id", { count: "exact", head: true }).eq("tenant_id", tid).eq("stageId", `${funil.id}-${i}`).is("deleted_at", null).then((r) => (r.error ? null : r.count ?? 0))))
+      .then((c) => { if (!vivo) return; if (c.some((x) => x === null)) { setErro(true); return; } setCont(c as number[]); });
     return () => { vivo = false; };
-  }, [funil, tid]);
+  }, [funil, tid, tent]);
   const max = Math.max(1, ...(cont ?? [1]));
+  if (erro) return <Erro texto="Não consegui ler o funil no SPY agora." de_novo={() => { setErro(false); setFunis(null); setCont(null); setTent((n) => n + 1); }} />;
   if (funis === null) return <Esqueleto n={2} />;
   if (funis.length === 0) return <Linha icone={Filter} t1="Nenhum funil ativo" t2="Os funis vêm da configuração do CRM no SPY." />;
   return (

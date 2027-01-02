@@ -40,7 +40,7 @@ POST /api/leads/:id/mover
 
 ## 2. Anexos
 
-**Hoje:** não existe. O app não tem botão de anexar nem visualizador.
+**Hoje:** o botão "+" do chat já abre fotos, câmera e arquivos (até 5 por mensagem, 10 MB cada), mas só arquivos de texto chegam à Aurora, dentro do texto da mensagem. Fotos, vídeos e PDF são aceitos na tela e **não são enviados**. Não existe visualizador nem anexo em lead ou tarefa.
 
 **O que a tela precisa:** anexar arquivo ou foto a um lead, a uma tarefa e à conversa com a Aurora, e abrir o arquivo dentro do app (imagem, PDF).
 
@@ -65,6 +65,14 @@ DELETE /api/anexos/:id
 - Tabela sugerida: `anexos (id, tenant_id, entidade, entidade_id, nome, tipo, tamanho, storage_path, criado_por, created_at, deleted_at)` com RLS por empresa e pelo escopo do lead.
 - Limites a definir: tamanho máximo (sugestão 20 MB) e tipos aceitos (imagem, PDF, áudio, planilha, documento).
 - Já existe `server/arquivosDaEmpresa.ts` e `arquivos-clientes`. **Verificar se dá para reaproveitar** antes de criar tabela nova.
+
+**Anexos na conversa com a Aurora (o que o "+" do chat precisa):**
+
+Hoje `POST /api/ai/aurora-chat` repassa ao n8n só `{ message, sessionId }`. Para a Aurora ver imagem e PDF:
+- Aceitar `multipart/form-data` em `POST /api/ai/aurora-chat` com `message`, `sessionId` e `arquivos[]` (o app manda no máximo 5, de até 10 MB cada), ou enviar antes por `POST /api/anexos` (`entidade: "conversa"`) e mandar só os `anexoIds` no chat.
+- Repassar ao n8n imagem e PDF como binário (ou URL assinada curta) para o modelo com visão ler. Tipos que o app envia: `image/*`, `video/*`, `application/pdf`, planilhas e documentos.
+- Se o tipo não for aceito, responder `415` com mensagem em português; o app mostra o texto ao usuário.
+- Enquanto isso não existir, o app avisa a Aurora de que o arquivo foi anexado mas não pode ser aberto, para ela não inventar o conteúdo.
 
 ---
 
