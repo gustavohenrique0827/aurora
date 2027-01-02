@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Search, UserRound, Plus } from "lucide-react";
-import { supabase } from "../lib/supabase";
+import { supabase, spyFetch } from "../lib/supabase";
 import { novoId } from "../lib/dados";
 import { diaSemanaMes, hora } from "../lib/tempo";
 import { useA2 } from "./ctx";
@@ -56,13 +56,15 @@ export function LeadDetalhe() {
   }, [tid, id]);
   useEffect(carregar, [carregar]);
   const moverPara = async (idx: number) => {
-    if (!supabase || !tid || !id || !funil || ocupado) return; const destino = `${funil.id}-${idx}`;
+    if (!id || !funil || ocupado) return; const destino = `${funil.id}-${idx}`;
     if (destino === lead?.stageId) { setMover(false); return; }
     setOcupado(true);
-    const { data, error } = await supabase.from("leads").update({ stageId: destino }).eq("id", id).eq("tenant_id", tid).select("id");
-    if (error || !data?.length) { setOcupado(false); a.aviso("Não consegui mover o lead. Você pode não ter permissão para ele."); return; }
-    await supabase.from("lead_activities").insert({ id: novoId(), tenant_id: tid, lead_id: id, type: "Etapa", title: `Moveu de ${etapa ?? "outra etapa"} para ${funil.nomes[idx]}`, description: null, date: `Hoje, ${hora(new Date())}`, seller: a.perfil.nome });
-    setOcupado(false); setMover(false); a.aviso(`Lead movido para ${funil.nomes[idx]}.`); carregar();
+    const r = await spyFetch(`/api/leads/${encodeURIComponent(id)}/mover`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stageId: destino }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    setOcupado(false);
+    if (!r) { a.aviso("Sem conexão. Confira a internet e tente de novo."); return; }
+    if (!r.ok) { a.aviso(j.error ?? "Não consegui mover o lead agora."); return; }
+    setMover(false); a.aviso(`Lead movido para ${j.etapa ?? funil.nomes[idx]}.`); carregar();
   };
   const registrar = async () => {
     const t = nota.trim(); if (!t || !supabase || !tid || !id || ocupado) return; setOcupado(true);

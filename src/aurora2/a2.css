@@ -322,3 +322,6 @@ html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0
 .a2-web .a2-chat, .a2-web .a2-cap { width: 100%; max-width: 840px; margin-inline: auto; }
 .a2-web .a2-body > div:has(> .a2-row) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .a2-web .a2-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Seletor de funil dentro do cartão (não compete com as abas de cima) */
+.a2 .a2-sel { flex: 1; min-width: 0; max-width: 240px; min-height: 40px; padding: 0 12px; border-radius: 12px; background: var(--chip); border: 1px solid var(--line); color: var(--text); font: 600 14px Inter, sans-serif; }

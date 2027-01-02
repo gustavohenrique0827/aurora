@@ -30,8 +30,9 @@ export function FunilVista() {
   if (funis.length === 0) return <Linha icone={Filter} t1="Nenhum funil ativo" t2="Os funis vêm da configuração do CRM no SPY." />;
   return (
     <>
-      {funis.length > 1 && <Filtros itens={funis.map((f) => ({ id: f.id, nome: f.nome }))} valor={fid} mudar={setFid} />}
-      <div className="a2-card">{funil?.etapas.map((e, i) => <div key={i} style={{ display: "flex", flexDirection: "column", gap: 4, padding: "6px 0" }}>
+      <div className="a2-card">
+        {funis.length > 1 && <div className="a2-pair" style={{ alignItems: "center" }}><label htmlFor="a2-funil" className="a2-note" style={{ fontSize: 14 }}>Funil</label><select id="a2-funil" className="a2-sel" value={fid} onChange={(e) => setFid(e.target.value)}>{funis.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></div>}
+        {funil?.etapas.map((e, i) => <div key={i} style={{ display: "flex", flexDirection: "column", gap: 4, padding: "6px 0" }}>
         <div className="a2-pair" style={{ fontSize: 14 }}><span>{e}</span><b style={{ fontWeight: 600 }}>{cont ? cont[i].toLocaleString("pt-BR") : "…"}</b></div>
         <div style={{ height: 6, borderRadius: 3, background: "var(--chip)" }}><div style={{ height: 6, borderRadius: 3, background: "var(--acc)", width: `${cont ? Math.max(cont[i] ? 2 : 0, (cont[i] / max) * 100) : 0}%`, transition: "width .3s" }} /></div>
       </div>)}<span className="a2-note">Leads por etapa. Fonte: SPY CRM.</span></div>
