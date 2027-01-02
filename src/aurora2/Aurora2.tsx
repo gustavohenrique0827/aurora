@@ -14,6 +14,7 @@ import { Conta } from "./Conta";
 import { Empresa } from "./Empresa";
 import { Equipe } from "./Equipe";
 import { Leads, LeadDetalhe } from "./Leads";
+import { Campanhas, CampanhaDetalhe, Previsao } from "./Marketing";
 import { Financeiro } from "./Financeiro";
 import { Conteudos, ConteudoDetalhe, Implementacoes, ImplementacaoDetalhe } from "./Entregas";
 import { Clientes, ClienteDetalhe, Contratos, ContratoDetalhe } from "./Carteira";
@@ -24,7 +25,7 @@ import { estadoNotif, pedirNotif, mostrarNotif } from "./notif";
 import "./a2.css";
 
 const ABAS: { id: TelaId; nome: string; i: any }[] = [{ id: "inicio", nome: "Início", i: Home }, { id: "conversas", nome: "Chat", i: MessageSquare }, { id: "analises", nome: "Análises", i: ChartColumn }, { id: "radar", nome: "Radar", i: RadarIco }, { id: "mais", nome: "Mais", i: LayoutGrid }];
-const COM_BARRA = new Set<TelaId>(["inicio", "conversas", "analises", "radar", "mais", "tarefas", "automacoes", "agentes", "playbooks", "memoria", "conexoes", "uso", "oportunidade", "conta", "empresa", "equipe", "leads", "lead", "propostas", "proposta", "reunioes", "reuniao", "clientes", "cliente", "contratos", "contrato", "conteudos", "conteudo", "implementacoes", "implementacao", "financeiro"]);
+const COM_BARRA = new Set<TelaId>(["inicio", "conversas", "analises", "radar", "mais", "tarefas", "automacoes", "agentes", "playbooks", "memoria", "conexoes", "uso", "oportunidade", "conta", "empresa", "equipe", "leads", "lead", "propostas", "proposta", "reunioes", "reuniao", "clientes", "cliente", "contratos", "contrato", "conteudos", "conteudo", "implementacoes", "implementacao", "financeiro", "campanhas", "campanha", "previsao"]);
 const BARRA_ATIVA: Partial<Record<TelaId, TelaId>> = { conversa: "conversas", tarefas: "mais", automacoes: "mais", agentes: "mais", playbooks: "mais", memoria: "mais", conexoes: "mais", uso: "mais", oportunidade: "radar" };
 
 const ler = <T,>(k: string, f: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } };
@@ -279,6 +280,9 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
           {T === "implementacoes" && <Implementacoes />}
           {T === "implementacao" && <ImplementacaoDetalhe />}
           {T === "financeiro" && <Financeiro />}
+          {T === "campanhas" && <Campanhas />}
+          {T === "campanha" && <CampanhaDetalhe />}
+          {T === "previsao" && <Previsao />}
           {!SEM_CAMPO.has(T) && <CampoAurora />}
         </div>
         {(COM_BARRA.has(T) || (T === "conversa" && conv.id === "principal")) && (

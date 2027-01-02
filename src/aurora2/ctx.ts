@@ -3,7 +3,7 @@ import type { Perfil } from "../lib/dados";
 import type { Dados2 } from "./dados2";
 import type { Estado } from "./Capivara";
 
-export type TelaId = "splash" | "perfil" | "empresas" | "conectar" | "inicio" | "conversa" | "conversas" | "voz" | "radar" | "oportunidade" | "analises" | "tarefas" | "automacoes" | "mais" | "agentes" | "playbooks" | "memoria" | "conexoes" | "uso" | "avisos" | "tarefa" | "conta" | "beneficios" | "equipe" | "empresa" | "leads" | "lead" | "propostas" | "proposta" | "reunioes" | "reuniao" | "clientes" | "cliente" | "contratos" | "contrato" | "conteudos" | "conteudo" | "implementacoes" | "implementacao" | "financeiro";
+export type TelaId = "splash" | "perfil" | "empresas" | "conectar" | "inicio" | "conversa" | "conversas" | "voz" | "radar" | "oportunidade" | "analises" | "tarefas" | "automacoes" | "mais" | "agentes" | "playbooks" | "memoria" | "conexoes" | "uso" | "avisos" | "tarefa" | "conta" | "beneficios" | "equipe" | "empresa" | "leads" | "lead" | "propostas" | "proposta" | "reunioes" | "reuniao" | "clientes" | "cliente" | "contratos" | "contrato" | "conteudos" | "conteudo" | "implementacoes" | "implementacao" | "financeiro" | "campanhas" | "campanha" | "previsao";
 export type Acao = { nome: string; fazer: string; p?: any };
 export type Bloco =
   | { k: "kpis"; itens: { v: string; l: string }[] }
