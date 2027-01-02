@@ -89,3 +89,6 @@ export const Caixa = ({ on }: { on: boolean }) => <span className={`a2-cb${on ? 
 export const Rotulo = ({ children }: { children: ReactNode }) => <div className="a2-lbl">{children}</div>;
 export const Esqueleto = ({ n = 3 }: { n?: number }) => <>{Array.from({ length: n }, (_, i) => <div key={i} className="a2-sk" aria-hidden />)}</>;
 export const Erro = ({ texto, de_novo }: { texto: string; de_novo: () => void }) => <Vazio titulo="Algo falhou" texto={texto} estado="alerta" acao={<Botao pequeno onClick={de_novo}>Tentar de novo</Botao>} />;
+
+/** Consulta que falhou: avisa a pessoa (em vez de mostrar uma lista vazia como se não houvesse dados) e devolve true. */
+export const falha = (erro: unknown): boolean => { if (erro) window.dispatchEvent(new Event("a2-falha")); return !!erro; };

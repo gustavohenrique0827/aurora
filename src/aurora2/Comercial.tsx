@@ -3,7 +3,7 @@ import { FileText, Video, Search } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { diaSemanaMes, hora } from "../lib/tempo";
 import { useA2 } from "./ctx";
-import { Botao, Esqueleto, Filtros, Linha, Rotulo, Topo, Vazio, compacto, ic } from "./ui";
+import { Botao, Esqueleto, Filtros, Linha, Rotulo, Topo, Vazio, compacto, ic, falha } from "./ui";
 
 const par = (linhas: [string, string][]) => <div className="a2-card">{linhas.map(([k, v]) => <div key={k} className="a2-pair" style={{ padding: "8px 0", borderBottom: "1px solid var(--line)", fontSize: 14 }}><span className="a2-note" style={{ fontSize: 14 }}>{k}</span><b style={{ fontWeight: 600, textAlign: "right" }}>{v}</b></div>)}</div>;
 const limpa = (s: string) => s.replace(/[%,()]/g, " ").trim();
@@ -17,7 +17,7 @@ export function Propostas() {
     const t = setTimeout(() => {
       let c = supabase!.from("proposals").select("id,titulo,cliente,valor,status,validade,created_at").eq("tenant_id", tid).is("arquivado_em", null).order("created_at", { ascending: false }).limit(60);
       const b = limpa(q); if (b) c = c.or(`titulo.ilike.%${b}%,cliente.ilike.%${b}%`);
-      void c.then(({ data, error }) => setL(error ? [] : data ?? []));
+      void c.then(({ data, error }) => setL(falha(error) ? [] : data ?? []));
     }, 250);
     return () => clearTimeout(t);
   }, [q, tid]);
@@ -68,7 +68,7 @@ export function Reunioes() {
   const [l, setL] = useState<any[] | null>(null); const [f, setF] = useState("prox");
   useEffect(() => {
     if (!supabase || !tid) { setL([]); return; }
-    void supabase.from("reunioes").select("id,leadName,companyName,closerName,scheduledAt,status,tipo").eq("tenant_id", tid).order("scheduledAt", { ascending: false }).limit(100).then(({ data, error }) => setL(error ? [] : data ?? []));
+    void supabase.from("reunioes").select("id,leadName,companyName,closerName,scheduledAt,status,tipo").eq("tenant_id", tid).order("scheduledAt", { ascending: false }).limit(100).then(({ data, error }) => setL(falha(error) ? [] : data ?? []));
   }, [tid]);
   const agora = Date.now();
   const vis = (l ?? []).filter((r) => (f === "prox" ? +new Date(r.scheduledAt) >= agora : +new Date(r.scheduledAt) < agora)).sort((x, y) => (f === "prox" ? +new Date(x.scheduledAt) - +new Date(y.scheduledAt) : +new Date(y.scheduledAt) - +new Date(x.scheduledAt)));

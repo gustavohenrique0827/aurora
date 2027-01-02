@@ -3,7 +3,7 @@ import { Wallet } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { diaSemanaMes } from "../lib/tempo";
 import { useA2 } from "./ctx";
-import { Esqueleto, Filtros, Linha, Topo, Vazio, compacto } from "./ui";
+import { Esqueleto, Filtros, Linha, Topo, Vazio, compacto, falha } from "./ui";
 
 /** Mesma regra do SPY: administrador vê; os demais precisam do módulo "financeiro" no cargo (cargo sem lista de módulos = sem restrição). */
 async function podeVerFinanceiro(uid: string, tenantId: string, admin: boolean): Promise<boolean> {
@@ -41,7 +41,7 @@ export function Financeiro() {
     void Promise.all([
       supabase.from("finance_entries").select("id,description,type,status,value,date_normalized,counterparty,nao_operacional").eq("tenant_id", tid).gte("date_normalized", d(ini)).lte("date_normalized", d(fim)).order("date_normalized", { ascending: true }).limit(900),
       supabase.from("finance_entries").select("id,description,type,status,value,date_normalized,counterparty,nao_operacional").eq("tenant_id", tid).eq("status", "Atrasado").lt("date_normalized", d(ini)).limit(100),
-    ]).then(([m, at]) => setL(m.error ? [] : [...(m.data ?? []), ...(at.data ?? [])].filter((x: any) => !x.nao_operacional)));
+    ]).then(([m, at]) => setL(falha(m.error) ? [] : [...(m.data ?? []), ...(at.data ?? [])].filter((x: any) => !x.nao_operacional)));
   }, [ok, tid]);
   const r = useMemo(() => {
     const s = { recebido: 0, areceber: 0, pago: 0, apagar: 0, atrasados: 0 };

@@ -3,7 +3,7 @@ import { Mail, Megaphone, TrendingUp } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { diaSemanaMes } from "../lib/tempo";
 import { useA2 } from "./ctx";
-import { Botao, Esqueleto, Filtros, Linha, Topo, Vazio, compacto } from "./ui";
+import { Botao, Esqueleto, Filtros, Linha, Topo, Vazio, compacto, falha } from "./ui";
 
 const par = (linhas: [string, string][]) => <div className="a2-card">{linhas.map(([k, v]) => <div key={k} className="a2-pair" style={{ padding: "8px 0", borderBottom: "1px solid var(--line)", fontSize: 14 }}><span className="a2-note" style={{ fontSize: 14 }}>{k}</span><b style={{ fontWeight: 600, textAlign: "right" }}>{v}</b></div>)}</div>;
 const dia = (d?: string | null) => (d ? diaSemanaMes(d) : "—");
@@ -16,8 +16,8 @@ export function Campanhas() {
   const [ads, setAds] = useState<any[] | null>(null); const [em, setEm] = useState<any[] | null>(null); const [f, setF] = useState("ads");
   useEffect(() => {
     if (!supabase || !tid) { setAds([]); setEm([]); return; }
-    void supabase.from("marketing_campaigns").select("id,name,platform,status,budget,amount_spent,leads_generated,cpl,roi_percent,start_date,end_date").eq("tenant_id", tid).is("deleted_at", null).order("created_at", { ascending: false }).limit(60).then(({ data, error }) => setAds(error ? [] : data ?? []));
-    void supabase.from("email_campaigns").select("id,name,subject,status,total,sent,failed,opened,clicked,started_at,agendada_para,created_at").eq("tenant_id", tid).neq("status", "deleted").order("created_at", { ascending: false }).limit(60).then(({ data, error }) => setEm(error ? [] : data ?? []));
+    void supabase.from("marketing_campaigns").select("id,name,platform,status,budget,amount_spent,leads_generated,cpl,roi_percent,start_date,end_date").eq("tenant_id", tid).is("deleted_at", null).order("created_at", { ascending: false }).limit(60).then(({ data, error }) => setAds(falha(error) ? [] : data ?? []));
+    void supabase.from("email_campaigns").select("id,name,subject,status,total,sent,failed,opened,clicked,started_at,agendada_para,created_at").eq("tenant_id", tid).neq("status", "deleted").order("created_at", { ascending: false }).limit(60).then(({ data, error }) => setEm(falha(error) ? [] : data ?? []));
   }, [tid]);
   return (
     <>
@@ -59,7 +59,7 @@ export function Previsao() {
   const [l, setL] = useState<any[] | null>(null);
   useEffect(() => {
     if (!supabase || !tid) { setL([]); return; }
-    void supabase.from("proposals").select("id,titulo,cliente,valor,status,probabilidade,previsao_fechamento,validade").eq("tenant_id", tid).is("arquivado_em", null).eq("status", "Enviada").order("previsao_fechamento", { ascending: true, nullsFirst: false }).limit(200).then(({ data, error }) => setL(error ? [] : data ?? []));
+    void supabase.from("proposals").select("id,titulo,cliente,valor,status,probabilidade,previsao_fechamento,validade").eq("tenant_id", tid).is("arquivado_em", null).eq("status", "Enviada").order("previsao_fechamento", { ascending: true, nullsFirst: false }).limit(200).then(({ data, error }) => setL(falha(error) ? [] : data ?? []));
   }, [tid]);
   const r = useMemo(() => {
     let total = 0, ponderado = 0, semProb = 0;

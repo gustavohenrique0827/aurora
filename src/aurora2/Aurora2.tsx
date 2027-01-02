@@ -108,6 +108,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
   const toastT = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const aviso = useCallback((m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(null), 3500); }, []);
+  useEffect(() => { let ult = 0; const f = () => { if (Date.now() - ult > 4000) { ult = Date.now(); aviso("Não consegui carregar esta lista. Confira a conexão e tente de novo."); } }; window.addEventListener("a2-falha", f); return () => window.removeEventListener("a2-falha", f); }, [aviso]);
   const recarregarDados = useCallback(() => { if (perfil.tenantId) void carregarTudo(perfil.tenantId).then(setDados); }, [perfil.tenantId]);
   useEffect(() => {
     // iOS (app instalado) às vezes entrega uma janela mais curta que a tela (falta a altura da barra de status)

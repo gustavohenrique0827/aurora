@@ -3,7 +3,7 @@ import { Megaphone, Rocket } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { diaSemanaMes } from "../lib/tempo";
 import { useA2 } from "./ctx";
-import { Botao, Esqueleto, Filtros, Linha, Rotulo, Topo, Vazio } from "./ui";
+import { Botao, Esqueleto, Filtros, Linha, Rotulo, Topo, Vazio, falha } from "./ui";
 
 const par = (linhas: [string, string][]) => <div className="a2-card">{linhas.map(([k, v]) => <div key={k} className="a2-pair" style={{ padding: "8px 0", borderBottom: "1px solid var(--line)", fontSize: 14 }}><span className="a2-note" style={{ fontSize: 14 }}>{k}</span><b style={{ fontWeight: 600, textAlign: "right" }}>{v}</b></div>)}</div>;
 const dia = (d?: string | null) => (d ? diaSemanaMes(d) : "—");
@@ -15,7 +15,7 @@ export function Conteudos() {
   const [l, setL] = useState<any[] | null>(null); const [f, setF] = useState("todos");
   useEffect(() => {
     if (!supabase || !tid) { setL([]); return; }
-    void supabase.from("marketing_content").select("id,title,platform,status,publish_date").eq("tenant_id", tid).is("deleted_at", null).order("created_at", { ascending: false }).limit(100).then(({ data, error }) => setL(error ? [] : data ?? []));
+    void supabase.from("marketing_content").select("id,title,platform,status,publish_date").eq("tenant_id", tid).is("deleted_at", null).order("created_at", { ascending: false }).limit(100).then(({ data, error }) => setL(falha(error) ? [] : data ?? []));
   }, [tid]);
   const status = useMemo(() => [...new Set((l ?? []).map((x) => x.status).filter(Boolean))] as string[], [l]);
   const vis = (l ?? []).filter((x) => f === "todos" || x.status === f);
@@ -59,7 +59,7 @@ export function Implementacoes() {
   useEffect(() => {
     const db = supabase; if (!db || !tid) { setL([]); return; }
     void db.from("implementations").select("id,cliente_id,status,responsavel,go_live_date,created_at").eq("tenant_id", tid).order("created_at", { ascending: false }).limit(100).then(async ({ data, error }) => {
-      const r = error ? [] : data ?? []; setL(r);
+      const r = falha(error) ? [] : data ?? []; setL(r);
       const ids = [...new Set(r.map((x: any) => x.cliente_id).filter(Boolean))] as string[];
       if (ids.length) { const { data: cs } = await db.from("clientes").select("id,name").eq("tenant_id", tid).in("id", ids); setNomes(Object.fromEntries((cs ?? []).map((c: any) => [c.id, c.name]))); }
     });

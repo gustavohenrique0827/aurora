@@ -4,7 +4,7 @@ import { supabase, spyFetch } from "../lib/supabase";
 import { novoId } from "../lib/dados";
 import { diaSemanaMes, hora } from "../lib/tempo";
 import { useA2 } from "./ctx";
-import { Botao, Esqueleto, Folha, Linha, Rotulo, Topo, Vazio, compacto, ic } from "./ui";
+import { Botao, Esqueleto, Folha, Linha, Rotulo, Topo, Vazio, compacto, ic, falha } from "./ui";
 
 interface LeadRes { id: string; name: string | null; company: string | null; status: string | null; stageId: string | null; value: number | null; seller: string | null }
 const COLS = "id,name,company,phone,email,status,stageId,value,seller,created_at,closed_at";
@@ -19,7 +19,7 @@ export function Leads() {
     const t = setTimeout(() => {
       let c = supabase!.from("leads").select(COLS).eq("tenant_id", tid).order("created_at", { ascending: false }).limit(40);
       const b = limpa(q); if (b) c = c.or(`name.ilike.%${b}%,company.ilike.%${b}%,phone.ilike.%${b}%`);
-      void c.then(({ data, error }) => setL(error ? [] : ((data ?? []) as LeadRes[])));
+      void c.then(({ data, error }) => setL(falha(error) ? [] : ((data ?? []) as LeadRes[])));
     }, 250);
     return () => clearTimeout(t);
   }, [q, tid]);
