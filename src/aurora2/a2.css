@@ -316,3 +316,15 @@ html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0
 .a2-lat .lh .av { animation: a2pop .5s cubic-bezier(.3,1.5,.5,1) .12s both; }
 @keyframes a2pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .a2-lat .lb > *, .a2-lat .lh .av { animation: none; } .a2-lat .li, .a2-lat .lp { transition: none; } }
+
+/* Versão web (janela larga): menu lateral fixo, conteúdo mais largo, listas em duas colunas, sem barra inferior */
+.a2-web { justify-content: flex-start; --navh: 0px; }
+.a2-web .a2-lat-wrap { display: contents; }
+.a2-web .a2-lat-dock { position: relative; width: 300px; flex: none; height: 100%; animation: none; box-shadow: none; }
+.a2-web .a2-frame { max-width: none; flex: 1; min-width: 0; border: 0; }
+.a2-web .a2-nav { display: none; }
+.a2-web .a2-top { padding-left: 28px; padding-right: 28px; }
+.a2-web .a2-body { width: 100%; max-width: 1040px; margin-inline: auto; padding-left: 28px; padding-right: 28px; }
+.a2-web .a2-chat, .a2-web .a2-cap { width: 100%; max-width: 840px; margin-inline: auto; }
+.a2-web .a2-body > div:has(> .a2-row) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.a2-web .a2-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }

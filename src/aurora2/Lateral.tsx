@@ -11,20 +11,20 @@ const GRUPOS: { t: string; itens: { id: TelaId; nome: string; i: any }[] }[] = [
 ];
 
 /** Menu lateral: um único chat principal + chats paralelos + atalhos. */
-export function Lateral() {
+export function Lateral({ docada }: { docada?: boolean }) {
   const a = useA2();
-  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === "Escape") a.fecharMenu(); }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, [a]);
+  useEffect(() => { if (docada) return; const f = (e: KeyboardEvent) => { if (e.key === "Escape") a.fecharMenu(); }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, [a, docada]);
   const princ = a.conversas.find((c) => c.id === "principal");
   const par = a.conversas.filter((c) => c.id !== "principal").slice(0, 8);
   const mais = a.conversas.filter((c) => c.id !== "principal").length - par.length;
   const ir = (id: TelaId) => { a.fecharMenu(); a.aba("inicio"); a.ir(id); };
   return (
-    <div className="a2-lat-scrim" onClick={a.fecharMenu}>
-      <aside className="a2-lat" role="dialog" aria-label="Menu" onClick={(e) => e.stopPropagation()}>
+    <div className={docada ? "a2-lat-wrap" : "a2-lat-scrim"} onClick={docada ? undefined : a.fecharMenu}>
+      <aside className={"a2-lat" + (docada ? " a2-lat-dock" : "")} role={docada ? "navigation" : "dialog"} aria-label="Menu" onClick={(e) => e.stopPropagation()}>
         <div className="lh">
           <span className="av"><CapivaraPequena tamanho={40} /></span>
           <div className="tt"><b>Aurora</b><span>{a.dados.empresa?.nome ?? "Sua empresa"}</span></div>
-          <button className="a2-ib" aria-label="Fechar menu" onClick={a.fecharMenu}>{ic(X, 20)}</button>
+          {!docada && <button className="a2-ib" aria-label="Fechar menu" onClick={a.fecharMenu}>{ic(X, 20)}</button>}
         </div>
         <div className="lb">
           <button className={"lp" + (a.conv.id === "principal" ? " on" : "")} onClick={() => { a.fecharMenu(); a.irChat(); }}>

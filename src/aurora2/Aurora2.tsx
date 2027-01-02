@@ -139,6 +139,8 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
   // número no ícone do app
   useEffect(() => { try { const n = navigator as any; if (naoLidos > 0) void n.setAppBadge?.(naoLidos); else void n.clearAppBadge?.(); } catch { /* sem suporte */ } }, [naoLidos]);
 
+  const [largo, setLargo] = useState(() => typeof matchMedia === "function" && matchMedia("(min-width: 1024px)").matches);
+  useEffect(() => { if (typeof matchMedia !== "function") return; const m = matchMedia("(min-width: 1024px)"); const f = () => setLargo(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
   const conv = conversas.find((c) => c.id === convId) ?? (convId === "principal" ? princ() : rascunho);
   const salvar = useCallback((c0: Conversa) => {
     const c: Conversa = { ...c0, msgs: c0.msgs.map((m) => (m.ts ? m : { ...m, ts: Date.now() })) };
@@ -234,7 +236,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
     lerAviso: (id) => setLidos((l) => { const n = l.includes(id) ? l : [id, ...l].slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }), lerTodos: () => setLidos((l) => { const n = [...avisos.map((x) => x.id), ...l].filter((v, i, a) => a.indexOf(v) === i).slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }),
     reunioes, avisos, naoLidos, notif, ativarNotif: () => { void pedirNotif().then((e) => { setNotif(e); aviso(e === "ativas" ? "Notificações ativadas." : e === "bloqueada" ? "O iPhone bloqueou as notificações. Ative em Ajustes." : "Este aparelho não aceita notificações aqui."); }); },
     irChat: () => { setConvId("principal"); setMenu(false); setPilha([{ id: "conversa" }]); },
-    podeVoltar: pilha.length > 1, cheia: !SEM_CHROME.has(tela.id),
+    podeVoltar: pilha.length > 1, largo, cheia: !SEM_CHROME.has(tela.id),
     abrirPrincipal: () => { setConvId("principal"); setMenu(false); ir("conversa"); }, menu, abrirMenu: () => setMenu(true), fecharMenu: () => setMenu(false), fazer: (a) => void fazer(a), abrirAssunto,
     novaConversa: () => { setRascunho(nova()); setConvId("__nova"); setMenu(false); ir("conversa"); },
     abrirConversa: (id) => { setConvId(id); setMenu(false); ir("conversa"); },
@@ -243,14 +245,14 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
     cfg, mudarCfg, aviso, sair: onSair, apro, abrirAprovacao, fecharAprovacao: () => setApro(null), aprovarEnviar: () => void aprovarEnviar(),
     tema: prefs.tema === "claro" ? "claro" : "escuro", mudarTema: (t) => { mudar({ tema: t }); aviso(`Tema ${t === "claro" ? "claro" : "escuro"} aplicado.`); },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [perfil, dados, tasks, papel, tela, conv, conversas, menu, pilha, npref, reunioes, avisos, naoLidos, notif, ocupado, erro, cfg, apro, prefs.tema, enviar, fazer, mudarCfg, abrirAprovacao, aprovarEnviar]);
+  }), [largo, perfil, dados, tasks, papel, tela, conv, conversas, menu, pilha, npref, reunioes, avisos, naoLidos, notif, ocupado, erro, cfg, apro, prefs.tema, enviar, fazer, mudarCfg, abrirAprovacao, aprovarEnviar]);
 
   const nome = primeiroNome(perfil.nome);
   const T = tela.id;
   const ativa = BARRA_ATIVA[T] ?? T;
   return (
     <Ctx.Provider value={valor}>
-      <div className="a2"><div className="a2-frame">
+      <div className={"a2" + (largo ? " a2-web" : "")}>{largo && !SEM_CHROME.has(T) && <Lateral docada />}<div className="a2-frame">
         {!online && <div className="a2-banner" role="status">Sem conexão. O que já carregou continua aqui.</div>}
         {online && perfil.tenantId && dados.carregado && (dados.falhas ?? 0) > 0 && <div className="a2-banner" role="status">Parte dos dados não carregou e algumas telas podem aparecer vazias. <button onClick={recarregarDados}>Tentar de novo</button></div>}
         {online && !perfil.tenantId && T !== "splash" && <div className="a2-banner" role="status">SPY desconectado: respondo sem dados da sua empresa. <button onClick={() => ir("conectar")}>Conectar SPY CRM</button></div>}
@@ -305,7 +307,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
             {ABAS.map((a) => <button key={a.id} className={ativa === a.id ? "on" : ""} aria-current={ativa === a.id ? "page" : undefined} onClick={() => (a.id === "conversas" ? valor.irChat() : aba(a.id))}>{ic(a.i, 24)}{a.nome}</button>)}
           </nav>
         )}
-        {menu && <Lateral />}
+        {menu && !largo && <Lateral />}
         {apro && <FolhaAprovacao />}
         {faixa && <button className="a2-faixa" onClick={() => valor.abrirAviso(faixa.id)} aria-label={`Aviso: ${faixa.titulo}`}><span className="ic">{ic(Bell, 18)}</span><span className="tx"><b>{faixa.titulo}</b><small>{faixa.texto}</small></span></button>}
         {toast && <div className="a2-toast" role="status">{toast}</div>}

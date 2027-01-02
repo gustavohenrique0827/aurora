@@ -12,7 +12,7 @@ export function Topo({ titulo, sub, voltar, fim, semSino }: { titulo: string; su
   return (
     <div className="a2-top">
       {volta ? <button className="a2-ib" onClick={volta} aria-label="Voltar">{ic(ArrowLeft)}</button>
-        : a.cheia ? <button className="a2-ib" onClick={a.abrirMenu} aria-label="Abrir menu">{ic(Menu)}</button> : null}
+        : a.cheia && !a.largo ? <button className="a2-ib" onClick={a.abrirMenu} aria-label="Abrir menu">{ic(Menu)}</button> : null}
       {a.cheia && <span className="av"><CapivaraPequena tamanho={32} /></span>}
       <h1>{a.cheia && <span className="marca">Aurora</span>}{titulo}{sub && <span className="sub">{sub}</span>}</h1>
       {fim}
