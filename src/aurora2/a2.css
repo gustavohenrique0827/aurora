@@ -384,3 +384,6 @@ html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0
 .a2-web .a2-faixa { left: 0; right: 0; margin-inline: auto; width: min(560px, calc(100% - 48px)); top: 14px; }
 /* O título do topo acompanha a coluna do conteúdo em janelas largas */
 .a2-web .a2-top { padding-left: max(190px, calc((100% - 1040px) / 2 + 28px)); }
+
+/* Filhos da área rolável não encolhem: a fileira de abas (com overflow-x) sumia sob o topo quando o conteúdo era alto */
+.a2-body > * { flex-shrink: 0; }
