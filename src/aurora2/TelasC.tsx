@@ -71,7 +71,7 @@ export function Oportunidade() {
 }
 
 export function Analises() {
-  const a = useA2(); type F = "geral" | "vendas" | "leads" | "conversao" | "funil" | "equipe" | "metas"; const [f, setF] = useState<F>("geral");
+  const a = useA2(); type F = "resumo" | "funil" | "equipe" | "metas"; const [f, setF] = useState<F>("resumo");
   const r = a.dados.resumo; const metas = a.dados.metas;
   const barras = metas.slice(0, 8).map((m) => ({ n: String(m.nome).slice(0, 5), v: m.valor_meta ? Math.min(100, Math.round((m.valor_realizado / m.valor_meta) * 100)) : 0 }));
   const leitura = r?.financeiro ? [
@@ -80,23 +80,18 @@ export function Analises() {
     r.pipeline ? `No funil, ${compacto(r.pipeline.valorAberto)} em aberto e ${r.pipeline.quentes} lead(s) quente(s).` : "",
   ].filter(Boolean).join(" ") : "";
   const m = Math.max(1, ...barras.map((x) => x.v));
+  const abas: { id: F; nome: string }[] = [{ id: "resumo", nome: "Resumo" }, { id: "funil", nome: "Funil" }, { id: "equipe", nome: "Equipe" }, { id: "metas", nome: "Metas" }];
   return (
     <>
-      <Topo titulo="Análises" />
+      <Topo titulo="Análises" sub="mês atual" />
       <div className="a2-body">
-        <Filtros<F> itens={[{ id: "geral", nome: "Visão geral" }, { id: "vendas", nome: "Vendas" }, { id: "leads", nome: "Leads" }, { id: "conversao", nome: "Conversão" }, { id: "funil", nome: "Funil" }, { id: "equipe", nome: "Equipe" }, { id: "metas", nome: "Metas" }]} valor={f} mudar={setF} />
-        {f === "conversao" ? <ConversaoVista /> : f === "funil" ? <FunilVista /> : f === "equipe" ? <EquipeVista /> : f === "metas" ? <MetasVista /> : !a.dados.carregado ? <Esqueleto n={3} /> : !r ? <Erro texto="Não consegui ler os números do SPY agora." de_novo={a.recarregarDados} /> : <>
-          {(f === "geral" || f === "vendas") && r.financeiro && <div className="a2-card"><span className="a2-note">Resultados do mês</span><div className="a2-big">{compacto(r.financeiro.receitaMes)}</div>
+        <div className="a2-seg" role="tablist">{abas.map((x) => <button key={x.id} role="tab" aria-selected={f === x.id} className={f === x.id ? "on" : ""} onClick={() => setF(x.id)}>{x.nome}</button>)}</div>
+        {f === "funil" ? <><FunilVista /><Rotulo>Conversão, últimos 30 dias</Rotulo><ConversaoVista /></> : f === "equipe" ? <EquipeVista /> : f === "metas" ? <MetasVista /> : !a.dados.carregado ? <Esqueleto n={3} /> : !r ? <Erro texto="Não consegui ler os números do SPY agora." de_novo={a.recarregarDados} /> : <>
+          {r.financeiro && <div className="a2-card"><span className="a2-note">Receita do mês</span><div className="a2-big">{compacto(r.financeiro.receitaMes)}</div>
             {barras.length > 0 && <div className="a2-bars">{barras.map((x, i) => <div key={i}><i style={{ height: `${(x.v / m) * 100}%`, opacity: i === barras.length - 1 ? 1 : 0.35 }} /></div>)}</div>}
             {barras.length > 0 && <span className="a2-note">Barras: % da meta de cada item do mês.</span>}</div>}
-          {(f === "geral" || f === "leads") && r.pipeline && <div className="a2-kpis"><div className="a2-kpi"><span>Leads ativos</span><b>{r.pipeline.ativos}</b></div><div className="a2-kpi"><span>Quentes</span><b>{r.pipeline.quentes}</b></div><div className="a2-kpi"><span>Pipeline</span><b>{compacto(r.pipeline.valorAberto)}</b></div></div>}
-          <span className="a2-note" style={{ fontSize: 12 }}>Fonte: SPY CRM · mês atual</span>
-          {f === "geral" && leitura && <div className="a2-card" style={{ flexDirection: "row", gap: 10 }}><CapivaraPequena estado="analisando" tamanho={32} /><span style={{ fontSize: 14 }}>{leitura}</span></div>}
-        </>}
-        {f === "geral" && a.dados.carregado && <>
-          <Rotulo>Funil agora</Rotulo><FunilVista />
-          <Rotulo>Conversão, últimos 30 dias</Rotulo><ConversaoVista />
-          <Rotulo>Metas do mês</Rotulo><MetasVista />
+          {r.pipeline && <div className="a2-kpis"><div className="a2-kpi"><span>Leads ativos</span><b>{r.pipeline.ativos}</b></div><div className="a2-kpi"><span>Quentes</span><b>{r.pipeline.quentes}</b></div><div className="a2-kpi"><span>No funil</span><b>{compacto(r.pipeline.valorAberto)}</b></div></div>}
+          {leitura && <div className="a2-card" style={{ flexDirection: "row", gap: 10 }}><CapivaraPequena estado="analisando" tamanho={32} /><span style={{ fontSize: 14 }}>{leitura}</span></div>}
         </>}
         <Botao t="s" onClick={() => a.enviarNova("Analise o resultado do mês e me diga o que fazer")}>Perguntar à Aurora sobre isso {ic(ArrowRight, 18)}</Botao>
       </div>

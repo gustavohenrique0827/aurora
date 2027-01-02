@@ -51,11 +51,21 @@ function CampoAurora() {
   const a = useA2(); const [t, setT] = useState("");
   return <Capsula valor={t} mudar={setT} ocupado={a.ocupado} enviar={() => { a.enviarPrincipal(t); setT(""); }} voz={() => a.ir("voz")} />;
 }
+/** Pedido para conversar só sobre um assunto, de forma mais pessoal: a Aurora abre um chat paralelo em vez de misturar com o principal. */
+const CHAT_PESSOAL = [
+  /\b(conversar|falar|papo|trocar ideia|bater um papo|tratar)\b.*\b(pessoal|com calma|em particular|separad[oa]|a s[oó]s|s[oó] sobre|somente sobre|apenas sobre)\b/i,
+  /\b(abr[ae]|abrir|cri[ae]|criar|inici[ae]|iniciar|quero|vamos)\b.*\b(chat|conversa)\b.*\b(paralel[oa]|separad[oa]|particular|novo|nova)\b/i,
+];
+const quiserChatPessoal = (t: string) => CHAT_PESSOAL.some((r) => r.test(t));
+const tituloDoAssunto = (t: string) => {
+  const m = t.match(/\bsobre\s+(.+)$/i); const base = (m?.[1] ?? t).replace(/[.!?]+$/, "").trim();
+  return (base.charAt(0).toUpperCase() + base.slice(1)).slice(0, 48) || "Conversa pessoal";
+};
 export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }: { perfil: Perfil; tasks: any[]; reunioes: any[]; recarregar: () => void; onSair: () => void }) {
   const { prefs, mudar } = usePrefs();
   const uid = perfil.id;
   const [dados, setDados] = useState<Dados2>(VAZIO);
-  const [pilha, setPilha] = useState<{ id: TelaId; p?: any }[]>(() => [{ id: ler(`a2_onb_${uid}`, false) ? "inicio" : "splash" }]);
+  const [pilha, setPilha] = useState<{ id: TelaId; p?: any }[]>(() => [{ id: ler(`a2_onb_${uid}`, false) || !!perfil.tenantId ? "inicio" : "splash" }]);
   const [papel, setPapel] = useState<Papel | null>(() => ler(`a2_papel_${uid}`, null));
   const [conversas, setConversas] = useState<Conversa[]>(() => ler(`a2_conv_${uid}`, []));
   const nova = (): Conversa => ({ id: novoId(), titulo: "Nova conversa", msgs: [], canal: "App", ts: Date.now() });
@@ -152,7 +162,12 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
   const enviar = useCallback(async (texto: string, base?: Conversa): Promise<void> => {
     const t = texto.trim(); if (!t || ocupado) return;
     let c: Conversa = base ?? conv;
-    if (c.msgs.length === 0 && c.id !== "principal") c = { ...c, titulo: t.slice(0, 48) };
+    if (c.id === "principal" && quiserChatPessoal(t)) {
+      const titulo = tituloDoAssunto(t);
+      salvar({ ...c, ts: Date.now(), msgs: [...c.msgs, { id: novoId(), role: "user", texto: t }, { id: novoId(), role: "aurora", texto: `Certo. Abri um chat só sobre "${titulo}" para conversarmos com calma. Ele fica em Chats paralelos, e o principal continua como está.`, estado: "assistente" }] });
+      c = { id: novoId(), titulo, canal: "App", ts: Date.now(), msgs: [] };
+    }
+    if (c.msgs.length === 0 && c.id !== "principal" && c.titulo === "Nova conversa") c = { ...c, titulo: t.slice(0, 48) };
     c = { ...c, ts: Date.now(), msgs: [...c.msgs, { id: novoId(), role: "user", texto: t }] };
     salvar(c); setOcupado(true); setErro(null);
     if (tela.id !== "conversa") ir("conversa");
