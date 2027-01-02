@@ -5,10 +5,9 @@ import { CapivaraPequena } from "./Capivara";
 import { ic } from "./ui";
 
 const GRUPOS: { t: string; itens: { id: TelaId; nome: string; i: any }[] }[] = [
-  { t: "Vendas", itens: [{ id: "leads", nome: "Leads", i: Users }, { id: "propostas", nome: "Propostas", i: FileText }, { id: "clientes", nome: "Clientes", i: Building2 }, { id: "contratos", nome: "Contratos", i: FileText }, { id: "reunioes", nome: "Reuniões", i: Video }, { id: "previsao", nome: "Previsão", i: TrendingUp }] },
-  { t: "Marketing e entrega", itens: [{ id: "campanhas", nome: "Campanhas", i: Megaphone }, { id: "conteudos", nome: "Conteúdos", i: Library }, { id: "implementacoes", nome: "Implementações", i: Workflow }, { id: "financeiro", nome: "Financeiro", i: Wallet }] },
-  { t: "Aurora", itens: [{ id: "analises", nome: "Análises", i: ChartColumn }, { id: "radar", nome: "Radar", i: R }, { id: "tarefas", nome: "Tarefas", i: ListChecks }, { id: "automacoes", nome: "Automações", i: Workflow }, { id: "agentes", nome: "Agentes", i: Bot }, { id: "memoria", nome: "Memória", i: Brain }] },
-  { t: "Empresa", itens: [{ id: "empresa", nome: "Empresa", i: Building2 }, { id: "equipe", nome: "Equipe", i: Users }, { id: "conexoes", nome: "Conexões", i: Link2 }, { id: "uso", nome: "Uso e plano", i: Gauge }, { id: "mais", nome: "Mais", i: LayoutGrid }] },
+  { t: "Comercial", itens: [{ id: "leads", nome: "Leads", i: Users }, { id: "propostas", nome: "Propostas", i: FileText }, { id: "clientes", nome: "Clientes", i: Building2 }] },
+  { t: "Aurora", itens: [{ id: "analises", nome: "Análises", i: ChartColumn }, { id: "radar", nome: "Radar", i: R }, { id: "tarefas", nome: "Tarefas", i: ListChecks }] },
+  { t: "Empresa", itens: [{ id: "empresa", nome: "Empresa", i: Building2 }, { id: "mais", nome: "Tudo em Mais", i: LayoutGrid }] },
 ];
 
 /** Menu lateral: um único chat principal + chats paralelos + atalhos. */

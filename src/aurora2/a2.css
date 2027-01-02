@@ -284,3 +284,14 @@ html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0
 .a2-urg svg:first-child { color: var(--warn); }
 .a2-crow.lido .a2-row { opacity: .72; }
 @media (prefers-reduced-motion: reduce) { .a2-faixa { animation: none; } }
+
+/* Filtros em uma linha só, com rolagem lateral quando não cabem */
+.a2 .a2-chips[role="tablist"] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 -2px; padding: 2px; }
+.a2 .a2-chips[role="tablist"] > button { flex: none; white-space: nowrap; }
+/* Nome da marca acima do título da página */
+.a2-top h1 .marca { display: block; font: 700 10px/1.1 Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); margin-bottom: 2px; }
+
+/* Listas de cartões com respiro entre as linhas (antes ficavam coladas) */
+.a2 .a2-body > div:has(> .a2-row) { display: flex; flex-direction: column; gap: 10px; }
+.a2 .a2-body > div:has(> .a2-row) .a2-row { min-height: 68px; padding: 14px 16px; }
+.a2 .a2-card .a2-pair:last-child { border-bottom: 0 !important; }

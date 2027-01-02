@@ -93,6 +93,11 @@ export function Analises() {
           <span className="a2-note" style={{ fontSize: 12 }}>Fonte: SPY CRM · mês atual</span>
           {f === "geral" && leitura && <div className="a2-card" style={{ flexDirection: "row", gap: 10 }}><CapivaraPequena estado="analisando" tamanho={32} /><span style={{ fontSize: 14 }}>{leitura}</span></div>}
         </>}
+        {f === "geral" && a.dados.carregado && <>
+          <Rotulo>Funil agora</Rotulo><FunilVista />
+          <Rotulo>Conversão, últimos 30 dias</Rotulo><ConversaoVista />
+          <Rotulo>Metas do mês</Rotulo><MetasVista />
+        </>}
         <Botao t="s" onClick={() => a.enviarNova("Analise o resultado do mês e me diga o que fazer")}>Perguntar à Aurora sobre isso {ic(ArrowRight, 18)}</Botao>
       </div>
     </>
