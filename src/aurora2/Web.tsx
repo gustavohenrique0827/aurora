@@ -1,7 +1,8 @@
-import { Bell, Brain, ChartColumn, Lightbulb, LayoutGrid, Menu, MessageCircle, Phone, SquareCheckBig, SquarePlus, UserPlus, UserRound, Building2 } from "lucide-react";
+import { Bell, Brain, ChartColumn, Lightbulb, LayoutGrid, Menu, MessageCircle, Phone, Share2, SquareCheckBig, SquarePlus, UserPlus, UserRound, Building2 } from "lucide-react";
 import { useA2, type TelaId } from "./ctx";
 import { CapivaraPequena } from "./Capivara";
 import { ic } from "./ui";
+import { compartilharConversa } from "./TelasB";
 
 /** Versão web (janela larga): trilho de ícones à esquerda, como no Muse. O mascote fica no topo do trilho. */
 export function Trilho() {
@@ -40,6 +41,7 @@ export function PilulasWeb() {
     <>
       <div className="a2-pills l"><button className="a2-pill" onClick={a.abrirMenu}>{ic(Menu, 20)}Conversas</button></div>
       <div className="a2-pills r">
+        {a.telaId === "conversa" && a.conv.msgs.length > 0 && <button className="a2-pill" onClick={() => void compartilharConversa(a.conv.titulo, a.conv.msgs, a.aviso)}>{ic(Share2, 18)}Compartilhar</button>}
         <button className="a2-pill" onClick={() => a.ir("voz")}>{ic(Phone, 18)}Ligar</button>
         <button className="a2-pill" onClick={() => a.ir("equipe")}>{ic(UserPlus, 18)}Convidar</button>
       </div>

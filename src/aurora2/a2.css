@@ -351,3 +351,13 @@ html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0
 .a2-web .a2-cap .field { min-height: 62px; border-radius: 32px; padding: 6px 8px 6px 14px; }
 .a2-web .a2-cap textarea { font-size: 17px; }
 .a2-web .a2-lat-scrim { top: 0; }
+
+/* Web: acabamento do chat (mensagem do usuário em roxo forte, ações ao passar o mouse) */
+.a2-acoes { display: none; gap: 2px; margin-top: 2px; }
+.a2-acoes button { width: 30px; height: 30px; border-radius: 15px; display: grid; place-items: center; color: var(--mute); background: transparent; border: 0; cursor: pointer; }
+.a2-acoes button:hover { background: var(--chip); color: var(--text); }
+.a2-msg.u { flex-direction: column; align-items: flex-end; }
+@media (hover: hover) {
+  .a2-web .a2-msg:hover .a2-acoes, .a2-web .a2-msg:focus-within .a2-acoes { display: flex; }
+}
+.a2-web .a2-ub { background: #2F6BFF; color: #fff; }

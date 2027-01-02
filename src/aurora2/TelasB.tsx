@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { diaSemanaMes } from "../lib/tempo";
-import { Bot, Building2, Link2, MessageSquare, Brain, Bell, Calendar, ShieldCheck, Check, Circle, ChartColumn, Users, Target, Workflow } from "lucide-react";
+import { Copy, RotateCcw, Bot, Building2, Link2, MessageSquare, Brain, Bell, Calendar, ShieldCheck, Check, Circle, ChartColumn, Users, Target, Workflow } from "lucide-react";
 import { useA2, type Bloco, type Msg } from "./ctx";
 import { Botao, Capsula, Linha, Folha, Toggle, TopoChat, Rotulo, ic } from "./ui";
 import { CapivaraGrande, CapivaraPequena } from "./Capivara";
@@ -52,7 +52,7 @@ export function BlocoView({ b }: { b: Bloco }) {
   }
 }
 
-async function compartilharConversa(titulo: string, msgs: Msg[], aviso: (m: string) => void) {
+export async function compartilharConversa(titulo: string, msgs: Msg[], aviso: (m: string) => void) {
   const texto = `Aurora · ${titulo}\n\n` + msgs.map((m) => `${m.role === "user" ? "Você" : "Aurora"}: ${m.texto}`).join("\n\n");
   try {
     if (navigator.share) { await navigator.share({ title: `Aurora · ${titulo}`, text: texto }); return; }
@@ -64,11 +64,20 @@ function rotuloDia(ts: number): string {
   const n = Math.round((+ini - +d0) / 86400000);
   return n <= 0 ? "Hoje" : n === 1 ? "Ontem" : diaSemanaMes(new Date(ts));
 }
-function Bolha({ m }: { m: Msg }) {
-  if (m.role === "user") return <div className="a2-msg u"><div className="a2-ub">{m.texto}</div></div>;
+function Bolha({ m, ultima }: { m: Msg; ultima?: boolean }) {
+  const a = useA2();
+  const copiar = async () => { try { await navigator.clipboard.writeText(m.texto ?? ""); a.aviso("Mensagem copiada."); } catch { a.aviso("Não consegui copiar agora."); } };
+  const ultimaPergunta = () => { for (let i = a.conv.msgs.length - 1; i >= 0; i--) if (a.conv.msgs[i].role === "user") return a.conv.msgs[i].texto; return ""; };
+  const acoes = (
+    <div className="a2-acoes">
+      {m.texto && <button aria-label="Copiar mensagem" title="Copiar" onClick={copiar}>{ic(Copy, 15)}</button>}
+      {m.role !== "user" && ultima && !a.ocupado && ultimaPergunta() && <button aria-label="Perguntar de novo" title="Perguntar de novo" onClick={() => a.enviar(ultimaPergunta())}>{ic(RotateCcw, 15)}</button>}
+    </div>
+  );
+  if (m.role === "user") return <div className="a2-msg u"><div className="a2-ub">{m.texto}</div>{acoes}</div>;
   return (
     <div className="a2-msg"><div className="a2-av"><CapivaraPequena estado={m.estado as any} tamanho={32} /></div>
-      <div className="a2-ab">{m.texto && <div className="bub"><Texto t={m.texto} /></div>}{m.blocos?.map((b, i) => <BlocoView key={i} b={b} />)}</div></div>
+      <div className="a2-ab">{m.texto && <div className="bub"><Texto t={m.texto} /></div>}{m.blocos?.map((b, i) => <BlocoView key={i} b={b} />)}{acoes}</div></div>
   );
 }
 
@@ -94,7 +103,7 @@ export function ConversaTela() {
       <TopoChat estado={a.ocupado ? "analisando" : "assistente"} sub={sub} voltar={a.podeVoltar ? a.voltar : undefined} abrirMenu={a.abrirMenu} sino={() => a.ir("avisos")} compartilhar={a.conv.msgs.length ? () => void compartilharConversa(a.conv.titulo, a.conv.msgs, a.aviso) : undefined} />
       <div className="a2-chat" role="log" aria-live="polite">
         {a.conv.msgs.length === 0 && <div className="a2-msg"><div className="a2-av"><CapivaraPequena tamanho={32} /></div><div className="a2-ab"><div className="bub">Oi! Me conte o que você quer ver ou fazer. Eu busco no seu SPY e, se for enviar algo, peço a sua aprovação antes.</div></div></div>}
-        {a.conv.msgs.map((m, i) => { const d = m.ts ? new Date(m.ts).toDateString() : ""; const ant = a.conv.msgs[i - 1]?.ts ? new Date(a.conv.msgs[i - 1].ts!).toDateString() : ""; return <div key={m.id} style={{ display: "contents" }}>{m.ts && d !== ant && <div className="a2-dia">{rotuloDia(m.ts)}</div>}<Bolha m={m} /></div>; })}
+        {a.conv.msgs.map((m, i) => { const d = m.ts ? new Date(m.ts).toDateString() : ""; const ant = a.conv.msgs[i - 1]?.ts ? new Date(a.conv.msgs[i - 1].ts!).toDateString() : ""; return <div key={m.id} style={{ display: "contents" }}>{m.ts && d !== ant && <div className="a2-dia">{rotuloDia(m.ts)}</div>}<Bolha m={m} ultima={i === a.conv.msgs.length - 1} /></div>; })}
         {a.ocupado && <Trabalhando />}
         <div ref={fim} />
       </div>
