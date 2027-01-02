@@ -85,7 +85,7 @@ export function Analises() {
     <>
       <Topo titulo="Análises" sub="mês atual" />
       <div className="a2-body">
-        <div className="a2-seg" role="tablist">{abas.map((x) => <button key={x.id} role="tab" aria-selected={f === x.id} className={f === x.id ? "on" : ""} onClick={() => setF(x.id)}>{x.nome}</button>)}</div>
+        <Filtros<F> itens={abas.map((x) => ({ id: x.id, nome: x.nome }))} valor={f} mudar={setF} />
         {f === "funil" ? <><FunilVista /><Rotulo>Conversão, últimos 30 dias</Rotulo><ConversaoVista /></> : f === "equipe" ? <EquipeVista /> : f === "metas" ? <MetasVista /> : !a.dados.carregado ? <Esqueleto n={3} /> : !r ? <Erro texto="Não consegui ler os números do SPY agora." de_novo={a.recarregarDados} /> : <>
           {r.financeiro && <div className="a2-card"><span className="a2-note">Receita do mês</span><div className="a2-big">{compacto(r.financeiro.receitaMes)}</div>
             {barras.length > 0 && <div className="a2-bars">{barras.map((x, i) => <div key={i}><i style={{ height: `${(x.v / m) * 100}%`, opacity: i === barras.length - 1 ? 1 : 0.35 }} /></div>)}</div>}
