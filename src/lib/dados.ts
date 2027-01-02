@@ -3,6 +3,10 @@ import { supabase, spyFetch } from "./supabase";
 /** Quem está usando o app: vem do cadastro do SPY (public.users + colaboradores). */
 export interface Perfil { id: string; nome: string; tenantId: string | null; colaboradorId: string | null; isAdmin?: boolean }
 
+/** Conta leituras que o banco recusou (sem mudar o que cada função devolve). A Aurora 2.0 usa para avisar que parte dos dados não carregou. */
+export const leitura = { falhas: 0 };
+const conta = (...e: unknown[]) => { for (const x of e) if (x) leitura.falhas++; };
+
 export const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
 /** Erro do banco em português simples (a RLS do SPY é quem decide o que cada pessoa pode ler e gravar). */
@@ -122,6 +126,7 @@ export async function carregarFeed(tenantId: string): Promise<ItemFeed[]> {
     supabase.from("aurora_insights").select("id,title,description,severity,detected_at,status,recommended_action").eq("tenant_id", tenantId).order("detected_at", { ascending: false }).limit(30),
     supabase.from("notifications").select("id,title,description,created_at,link_url,is_read").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(40),
   ]);
+  conta(i.error, n.error);
   const insights: ItemFeed[] = (i.data ?? []).filter((x: any) => !/resolvid|descartad|ignorad/i.test(x.status ?? "")).map((x: any) => ({
     id: `i${x.id}`, tipo: "insight", titulo: x.title, texto: [x.description, x.recommended_action ? `Sugestão: ${x.recommended_action}` : ""].filter(Boolean).join("\n"), quando: x.detected_at, gravidade: x.severity,
   }));
@@ -151,8 +156,9 @@ export async function carregarAtividade(tenantId: string): Promise<Array<{ id: s
 /** Disparos de mensagem esperando um "pode ir" (a aprovação em si continua sendo feita no SPY). */
 export async function carregarAprovacoes(tenantId: string): Promise<any[]> {
   if (!supabase) return [];
-  const { data } = await supabase.from("tenant_message_triggers").select("id,descricao,status,resumo_interpretado,mensagem_sugerida,leads_encontrados,canal,created_at")
+  const { data, error } = await supabase.from("tenant_message_triggers").select("id,descricao,status,resumo_interpretado,mensagem_sugerida,leads_encontrados,canal,created_at")
     .eq("tenant_id", tenantId).eq("status", "aguardando_confirmacao").order("created_at", { ascending: false }).limit(20);
+  conta(error);
   return (data ?? []).map((x: any) => ({ ...x, total: Array.isArray(x.leads_encontrados) ? x.leads_encontrados.length : null, leads_encontrados: undefined }));
 }
 
@@ -162,13 +168,15 @@ export async function carregarBiblioteca(tenantId: string): Promise<{ propostas:
     supabase.from("proposals").select("id,titulo,cliente,valor,status,validade,link_pdf,created_at").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(60),
     supabase.from("marketing_content").select("id,title,platform,status,publish_date,created_at").eq("tenant_id", tenantId).is("deleted_at", null).neq("status", "ideia").order("created_at", { ascending: false }).limit(60),
   ]);
+  conta(p.error, c.error);
   return { propostas: p.data ?? [], conteudos: c.data ?? [] };
 }
 
 export async function carregarMetas(tenantId: string): Promise<any[]> {
   if (!supabase) return [];
   const mes = new Date().toISOString().slice(0, 7);
-  const { data } = await supabase.from("finance_metas").select("id,nome,tipo,mes,valor_meta,valor_realizado").eq("tenant_id", tenantId).eq("mes", mes).order("nome").limit(50);
+  const { data, error } = await supabase.from("finance_metas").select("id,nome,tipo,mes,valor_meta,valor_realizado").eq("tenant_id", tenantId).eq("mes", mes).order("nome").limit(50);
+  conta(error);
   return data ?? [];
 }
 
@@ -190,7 +198,8 @@ export async function carregarEspacos(tenantId: string): Promise<{ paginas: any[
 
 export async function carregarCanais(tenantId: string): Promise<any[]> {
   if (!supabase) return [];
-  const { data } = await supabase.from("whatsapp_instances").select("id,name,phone,status,provider,finalidade").eq("tenant_id", tenantId).order("name").limit(80);
+  const { data, error } = await supabase.from("whatsapp_instances").select("id,name,phone,status,provider,finalidade").eq("tenant_id", tenantId).order("name").limit(80);
+  conta(error);
   return data ?? [];
 }
 
@@ -200,13 +209,15 @@ export async function carregarConectores(tenantId: string): Promise<{ automacoes
     supabase.from("automation_connections").select("id,nome,ativo,gatilho_tipo").eq("tenant_id", tenantId).order("nome").limit(50),
     supabase.from("google_calendar_connections").select("id,google_email,status,connected_at,last_sync_at").eq("tenant_id", tenantId).limit(20),
   ]);
+  conta(a.error, g.error);
   return { automacoes: a.data ?? [], google: g.data ?? [] };
 }
 
 /** Exportações agendadas por e-mail (o que o SPY roda sozinho em dia e hora marcados). */
 export async function carregarProgramadas(tenantId: string): Promise<any[]> {
   if (!supabase) return [];
-  const { data } = await supabase.from("scheduled_exports").select("id,email,weekday,time,active").eq("tenant_id", tenantId).order("weekday").limit(30);
+  const { data, error } = await supabase.from("scheduled_exports").select("id,email,weekday,time,active").eq("tenant_id", tenantId).order("weekday").limit(30);
+  conta(error);
   return data ?? [];
 }
 

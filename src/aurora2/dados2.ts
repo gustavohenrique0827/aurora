@@ -1,5 +1,5 @@
 import { supabase, spyFetch } from "../lib/supabase";
-import { carregarAprovacoes, carregarCanais, carregarConectores, carregarFeed, carregarMetas, carregarResumoEmpresa, carregarBiblioteca, carregarProgramadas, type ItemFeed, type ResumoEmpresa } from "../lib/dados";
+import { leitura, carregarAprovacoes, carregarCanais, carregarConectores, carregarFeed, carregarMetas, carregarResumoEmpresa, carregarBiblioteca, carregarProgramadas, type ItemFeed, type ResumoEmpresa } from "../lib/dados";
 
 /** Tudo que as telas mostram vem do SPY (RLS decide o que cada pessoa vê). Falha de uma fonte nunca derruba as outras. */
 export interface Dados2 {
@@ -33,7 +33,7 @@ async function linhasDeUso(tenantId: string, desde: string): Promise<{ created_a
 
 export async function carregarTudo(tenantId: string): Promise<Dados2> {
   const db = supabase;
-  falhas = 0;
+  falhas = 0; leitura.falhas = 0;
   const desde7 = new Date(Date.now() - 7 * 86400000).toISOString();
   const iniMes = new Date(); iniMes.setDate(1); iniMes.setHours(0, 0, 0, 0);
   const iniUso = new Date(Math.min(+iniMes, Date.now() - 7 * 86400000));
@@ -48,6 +48,7 @@ export async function carregarTudo(tenantId: string): Promise<Dados2> {
     seguro(linhasDeUso(tenantId, iniUso.toISOString()), []),
     seguro(Promise.resolve(db?.from("aurora_audit_log").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).gte("created_at", desde7)).then((r: any) => { if (r?.error) throw r.error; return r?.count ?? 0; }), 0),
   ]);
+  falhas += leitura.falhas;
   const porDia = new Map<string, number>();
   for (let i = 6; i >= 0; i--) porDia.set(new Date(Date.now() - i * 86400000).toLocaleDateString("en-CA"), 0);
   for (const u of usoMes as any[]) { const d = new Date(u.created_at).toLocaleDateString("en-CA"); if (porDia.has(d)) porDia.set(d, (porDia.get(d) ?? 0) + (u.total_tokens ?? 0)); }
