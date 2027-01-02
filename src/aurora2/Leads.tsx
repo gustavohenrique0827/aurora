@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import { novoId } from "../lib/dados";
 import { diaSemanaMes, hora } from "../lib/tempo";
 import { useA2 } from "./ctx";
-import { Botao, Esqueleto, Linha, Rotulo, Topo, Vazio, compacto, ic } from "./ui";
+import { Botao, Esqueleto, Folha, Linha, Rotulo, Topo, Vazio, compacto, ic } from "./ui";
 
 interface LeadRes { id: string; name: string | null; company: string | null; status: string | null; stageId: string | null; value: number | null; seller: string | null }
 const COLS = "id,name,company,phone,email,status,stageId,value,seller,created_at,closed_at";
@@ -40,6 +40,7 @@ export function Leads() {
 export function LeadDetalhe() {
   const a = useA2(); const id = (a.param as any)?.id as string | undefined; const tid = a.perfil.tenantId;
   const [lead, setLead] = useState<any | null | undefined>(undefined); const [etapa, setEtapa] = useState<string | null>(null);
+  const [funil, setFunil] = useState<{ id: string; nomes: string[] } | null>(null); const [mover, setMover] = useState(false);
   const [ativs, setAtivs] = useState<any[] | null>(null); const [tars, setTars] = useState<any[] | null>(null);
   const [nota, setNota] = useState(""); const [tarefa, setTarefa] = useState(""); const [ocupado, setOcupado] = useState(false);
   const carregar = useCallback(() => {
@@ -48,12 +49,21 @@ export function LeadDetalhe() {
     void db.from("leads").select(COLS).eq("tenant_id", tid).eq("id", id).maybeSingle().then(async ({ data }) => {
       setLead(data ?? null);
       const sid: string = data?.stageId ?? ""; const i = sid.lastIndexOf("-");
-      if (i > 0) { const { data: f } = await db.from("crm_funis").select("etapas").eq("id", sid.slice(0, i)).maybeSingle(); const nome = (f?.etapas as any[] | undefined)?.[Number(sid.slice(i + 1))]; setEtapa(typeof nome === "string" ? nome : nome?.name ?? nome?.nome ?? null); }
+      if (i > 0) { const { data: f } = await db.from("crm_funis").select("etapas").eq("id", sid.slice(0, i)).maybeSingle(); const lista = ((f?.etapas as any[] | undefined) ?? []).map((e) => (typeof e === "string" ? e : e?.name ?? e?.nome ?? "")); setFunil(lista.length ? { id: sid.slice(0, i), nomes: lista } : null); setEtapa(lista[Number(sid.slice(i + 1))] || null); }
     });
     void db.from("lead_activities").select("id,type,title,description,created_at,seller").eq("tenant_id", tid).eq("lead_id", id).order("created_at", { ascending: false }).limit(30).then(({ data }) => setAtivs(data ?? []));
     void db.from("tasks").select("id,title,status,due_date").eq("tenant_id", tid).eq("lead_id", id).is("deleted_at", null).order("created_at", { ascending: false }).limit(30).then(({ data }) => setTars(data ?? []));
   }, [tid, id]);
   useEffect(carregar, [carregar]);
+  const moverPara = async (idx: number) => {
+    if (!supabase || !tid || !id || !funil || ocupado) return; const destino = `${funil.id}-${idx}`;
+    if (destino === lead?.stageId) { setMover(false); return; }
+    setOcupado(true);
+    const { data, error } = await supabase.from("leads").update({ stageId: destino }).eq("id", id).eq("tenant_id", tid).select("id");
+    if (error || !data?.length) { setOcupado(false); a.aviso("Não consegui mover o lead. Você pode não ter permissão para ele."); return; }
+    await supabase.from("lead_activities").insert({ id: novoId(), tenant_id: tid, lead_id: id, type: "Etapa", title: `Moveu de ${etapa ?? "outra etapa"} para ${funil.nomes[idx]}`, description: null, date: `Hoje, ${hora(new Date())}`, seller: a.perfil.nome });
+    setOcupado(false); setMover(false); a.aviso(`Lead movido para ${funil.nomes[idx]}.`); carregar();
+  };
   const registrar = async () => {
     const t = nota.trim(); if (!t || !supabase || !tid || !id || ocupado) return; setOcupado(true);
     const { error } = await supabase.from("lead_activities").insert({ id: novoId(), tenant_id: tid, lead_id: id, type: "Nota", title: t.length > 80 ? t.slice(0, 77) + "…" : t, description: t, date: `Hoje, ${hora(new Date())}`, seller: a.perfil.nome });
@@ -74,6 +84,7 @@ export function LeadDetalhe() {
         <h2 style={{ fontSize: 24, fontWeight: 800 }}>{lead.name || "Sem nome"}</h2>
         {lead.company && <span className="a2-note">{lead.company}</span>}
         <div className="a2-card">{linhas.map(([k, v]) => <div key={k} className="a2-pair" style={{ padding: "8px 0", borderBottom: "1px solid var(--line)", fontSize: 14 }}><span className="a2-note" style={{ fontSize: 14 }}>{k}</span><b style={{ fontWeight: 600, textAlign: "right" }}>{v}</b></div>)}</div>
+        {funil && <Botao onClick={() => setMover(true)}>Mover de etapa</Botao>}
         <Botao t="s" onClick={() => a.enviarNova(`Me conte o que está acontecendo com o lead ${lead.name ?? ""}${lead.company ? ` (${lead.company})` : ""} e qual deve ser o próximo passo.`)}>Pedir análise à Aurora</Botao>
         <Rotulo>Registrar nota</Rotulo>
         <div className="a2-inp"><input placeholder="O que aconteceu com este lead?" aria-label="Nota" value={nota} onChange={(e) => setNota(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void registrar()} /><button className="a2-btn p sm" disabled={!nota.trim() || ocupado} onClick={() => void registrar()}>Salvar</button></div>
@@ -84,6 +95,12 @@ export function LeadDetalhe() {
         <Rotulo>Atividades</Rotulo>
         {ativs === null ? <Esqueleto n={2} /> : ativs.length === 0 ? <span className="a2-note">Nenhuma atividade registrada.</span> : <div>{ativs.map((x) => <Linha key={x.id} t1={x.title} t2={[x.type, x.seller, x.created_at ? diaSemanaMes(x.created_at) : ""].filter(Boolean).join(" · ")} />)}</div>}
       </div>
+      {mover && funil && (
+        <Folha titulo="Mover de etapa" fechar={() => setMover(false)}>
+          <span className="a2-note">A etapa atual é {etapa ?? "desconhecida"}. Isso altera o funil no SPY.</span>
+          <div>{funil.nomes.map((n, i) => <Linha key={i} t1={n} tag={`${funil.id}-${i}` === lead.stageId ? "Atual" : undefined} on={`${funil.id}-${i}` === lead.stageId} onClick={() => void moverPara(i)} />)}</div>
+        </Folha>
+      )}
     </>
   );
 }
