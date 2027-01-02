@@ -128,7 +128,7 @@ export function Inicio({ nome }: { nome: string }) {
         {top && <div className="a2-card"><div style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 600, fontSize: 14 }}><span style={{ color: "var(--ink)" }}>{ic(Zap, 18)}</span>Insight da Aurora</div>
           <b style={{ fontWeight: 600 }}>{top.titulo}</b><Botao onClick={() => a.aba("radar")}>Ver oportunidades {ic(ArrowRight, 18)}</Botao></div>}
       </div>
-      <Capsula valor={t} mudar={setT} enviar={() => { a.enviarPrincipal(t); setT(""); }} voz={() => a.ir("voz")} />
+      <Capsula valor={t} mudar={setT} enviar={(x) => { a.enviarPrincipal(x); setT(""); }} voz={() => a.ir("voz")} />
     </>
   );
 }

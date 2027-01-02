@@ -3,7 +3,7 @@ import { Wallet } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { diaSemanaMes } from "../lib/tempo";
 import { useA2 } from "./ctx";
-import { Esqueleto, Filtros, Linha, Topo, Vazio, compacto, falha } from "./ui";
+import { Esqueleto, Filtros, Linha, Topo, Vazio, compacto, falha, Erro, useFalha } from "./ui";
 
 /** Mesma regra do SPY: administrador vê; os demais precisam do módulo "financeiro" no cargo (cargo sem lista de módulos = sem restrição). */
 async function podeVerFinanceiro(uid: string, tenantId: string, admin: boolean): Promise<boolean> {
@@ -30,6 +30,7 @@ const feito = (s: string) => s === "Pago" || s === "Recebido";
 export function Financeiro() {
   const a = useA2(); const tid = a.perfil.tenantId;
   const [ok, setOk] = useState<boolean | null>(null); const [l, setL] = useState<any[] | null>(null); const [f, setF] = useState("receber");
+  const { erro, marcar, tentar, tent } = useFalha(setL);
   useEffect(() => {
     if (!tid) { setOk(false); return; }
     void podeVerFinanceiro(a.perfil.id, tid, !!a.perfil.isAdmin).then(setOk).catch(() => setOk(false));
@@ -41,8 +42,8 @@ export function Financeiro() {
     void Promise.all([
       supabase.from("finance_entries").select("id,description,type,status,value,date_normalized,counterparty,nao_operacional").eq("tenant_id", tid).gte("date_normalized", d(ini)).lte("date_normalized", d(fim)).order("date_normalized", { ascending: true }).limit(900),
       supabase.from("finance_entries").select("id,description,type,status,value,date_normalized,counterparty,nao_operacional").eq("tenant_id", tid).eq("status", "Atrasado").lt("date_normalized", d(ini)).limit(100),
-    ]).then(([m, at]) => setL(falha(m.error) ? [] : [...(m.data ?? []), ...(at.data ?? [])].filter((x: any) => !x.nao_operacional)));
-  }, [ok, tid]);
+    ]).then(([m, at]) => setL(marcar(m.error) ? [] : [...(m.data ?? []), ...(at.data ?? [])].filter((x: any) => !x.nao_operacional)));
+  }, [ok, tid, tent]);
   const r = useMemo(() => {
     const s = { recebido: 0, areceber: 0, pago: 0, apagar: 0, atrasados: 0 };
     for (const x of l ?? []) { const v = Number(x.value) || 0; if (ehReceita(x.type)) { if (feito(x.status)) s.recebido += v; else s.areceber += v; } else if (x.type === "Pagar") { if (feito(x.status)) s.pago += v; else s.apagar += v; } if (x.status === "Atrasado") s.atrasados++; }
@@ -60,7 +61,7 @@ export function Financeiro() {
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>{kpi("Recebido", r.recebido)}{kpi("A receber", r.areceber)}</div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>{kpi("Pago", r.pago)}{kpi("A pagar", r.apagar)}</div>
         <Filtros itens={[{ id: "receber", nome: "Receitas" }, { id: "pagar", nome: "Despesas" }, { id: "atraso", nome: `Atrasados (${r.atrasados})` }]} valor={f} mudar={setF} />
-        {l === null ? <Esqueleto n={3} /> : vis.length === 0 ? <Vazio titulo="Nenhum lançamento" texto="Não há lançamentos neste filtro." /> : <div>{vis.slice(0, 80).map((x) => <Linha key={x.id} icone={Wallet} t1={x.description ?? x.counterparty ?? "Lançamento"} t2={[compacto(Number(x.value) || 0), x.status, x.date_normalized ? diaSemanaMes(x.date_normalized) : ""].filter(Boolean).join(" · ")} />)}</div>}
+        {l === null ? <Esqueleto n={3} /> : erro ? <Erro texto="Não consegui carregar esta lista agora." de_novo={tentar} /> : vis.length === 0 ? <Vazio titulo="Nenhum lançamento" texto="Não há lançamentos neste filtro." /> : <div>{vis.slice(0, 80).map((x) => <Linha key={x.id} icone={Wallet} t1={x.description ?? x.counterparty ?? "Lançamento"} t2={[compacto(Number(x.value) || 0), x.status, x.date_normalized ? diaSemanaMes(x.date_normalized) : ""].filter(Boolean).join(" · ")} />)}</div>}
       </div>
     </>
   );

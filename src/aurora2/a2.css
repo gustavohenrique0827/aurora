@@ -366,3 +366,10 @@ html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0
 .a2-top h1 .marca { display: block; font: 700 20px/1.15 Sora, sans-serif; letter-spacing: 0; text-transform: none; color: var(--text); margin: 0; }
 .a2-top h1 .sec { display: block; font: 400 13px/1.3 Inter, sans-serif; color: var(--mute); }
 .a2-web .a2-top .av { display: block; }
+
+/* Anexos no campo de mensagem */
+.a2-anexos { display: flex; gap: 6px; overflow-x: auto; padding: 0 2px 8px; }
+.a2-anexo { display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 220px; height: 32px; padding: 0 6px 0 10px; border-radius: 16px; background: var(--chip); color: var(--text); font-size: 13px; }
+.a2-anexo i { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a2-anexo em { font-style: normal; font-size: 11px; color: var(--warn); flex: none; }
+.a2-anexo button { width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; color: var(--mute); background: transparent; border: 0; flex: none; }

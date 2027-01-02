@@ -4,7 +4,7 @@ import { supabase, spyFetch } from "../lib/supabase";
 import { novoId } from "../lib/dados";
 import { diaSemanaMes, hora } from "../lib/tempo";
 import { useA2 } from "./ctx";
-import { Botao, Esqueleto, Folha, Linha, Rotulo, Topo, Vazio, compacto, ic, falha } from "./ui";
+import { Botao, Esqueleto, Folha, Linha, Rotulo, Topo, Vazio, compacto, ic, falha, Erro, useFalha } from "./ui";
 
 interface LeadRes { id: string; name: string | null; company: string | null; status: string | null; stageId: string | null; value: number | null; seller: string | null }
 const COLS = "id,name,company,phone,email,status,stageId,value,seller,created_at,closed_at";
@@ -14,21 +14,22 @@ const limpa = (s: string) => s.replace(/[%,()]/g, " ").trim();
 export function Leads() {
   const a = useA2(); const tid = a.perfil.tenantId;
   const [q, setQ] = useState(""); const [l, setL] = useState<LeadRes[] | null>(null);
+  const { erro, marcar, tentar, tent } = useFalha(setL);
   useEffect(() => {
     if (!supabase || !tid) { setL([]); return; }
     const t = setTimeout(() => {
       let c = supabase!.from("leads").select(COLS).eq("tenant_id", tid).order("created_at", { ascending: false }).limit(40);
       const b = limpa(q); if (b) c = c.or(`name.ilike.%${b}%,company.ilike.%${b}%,phone.ilike.%${b}%`);
-      void c.then(({ data, error }) => setL(falha(error) ? [] : ((data ?? []) as LeadRes[])));
+      void c.then(({ data, error }) => setL(marcar(error) ? [] : ((data ?? []) as LeadRes[])));
     }, 250);
     return () => clearTimeout(t);
-  }, [q, tid]);
+  }, [q, tid, tent]);
   return (
     <>
       <Topo titulo="Leads" voltar={a.voltar} />
       <div className="a2-body">
         <div className="a2-inp">{ic(Search, 18)}<input placeholder="Buscar por nome, empresa ou telefone" aria-label="Buscar lead" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        {l === null ? <Esqueleto n={4} /> : l.length === 0 ? <Vazio titulo={q ? "Nenhum lead encontrado" : "Nenhum lead ainda"} texto={q ? "Tente outro nome, empresa ou telefone." : "Os leads do SPY aparecem aqui."} /> : (
+        {l === null ? <Esqueleto n={4} /> : erro ? <Erro texto="Não consegui carregar esta lista agora." de_novo={tentar} /> : l.length === 0 ? <Vazio titulo={q ? "Nenhum lead encontrado" : "Nenhum lead ainda"} texto={q ? "Tente outro nome, empresa ou telefone." : "Os leads do SPY aparecem aqui."} /> : (
           <div>{l.map((x) => <Linha key={x.id} icone={UserRound} t1={x.name || "Sem nome"} t2={[x.company, x.status, x.value ? compacto(x.value) : ""].filter(Boolean).join(" · ")} onClick={() => a.ir("lead", { id: x.id })} />)}</div>
         )}
       </div>

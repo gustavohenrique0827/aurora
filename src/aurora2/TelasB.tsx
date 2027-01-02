@@ -108,7 +108,7 @@ export function ConversaTela() {
         <div ref={fim} />
       </div>
       {a.erro && <div className="a2-err" role="alert">{a.erro}</div>}
-      <Capsula valor={t} mudar={setT} ocupado={a.ocupado} enviar={() => { a.enviar(t); setT(""); }} voz={() => a.ir("voz")} />
+      <Capsula valor={t} mudar={setT} ocupado={a.ocupado} enviar={(x) => { a.enviar(x); setT(""); }} voz={() => a.ir("voz")} />
     </>
   );
 }

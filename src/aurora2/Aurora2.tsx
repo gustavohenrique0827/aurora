@@ -3,7 +3,7 @@ import { Bell, Home, MessageSquare, ChartColumn, Radar as RadarIco, LayoutGrid }
 import type { Perfil } from "../lib/dados";
 import { novoId, criarTarefa } from "../lib/dados";
 import { usePrefs } from "../lib/preferencias";
-import { contextoDoAparelho } from "../lib/contexto";
+import { consumirAnexos, contextoDoAparelho } from "../lib/contexto";
 import { lerPrefs2, salvarPrefs2 } from "../lib/prefs2";
 import { primeiroNome } from "../lib/auroraChat";
 import { carregarTudo, executarDisparo, perguntarAurora, VAZIO, type Dados2 } from "./dados2";
@@ -52,7 +52,7 @@ const SEM_CAMPO = new Set<TelaId>(["splash", "beneficios", "perfil", "empresas",
 /** Campo "Pergunte à Aurora" presente em todas as telas que não têm o seu próprio; responde no chat principal. */
 function CampoAurora() {
   const a = useA2(); const [t, setT] = useState("");
-  return <Capsula valor={t} mudar={setT} ocupado={a.ocupado} enviar={() => { a.enviarPrincipal(t); setT(""); }} voz={() => a.ir("voz")} />;
+  return <Capsula valor={t} mudar={setT} ocupado={a.ocupado} enviar={(x) => { a.enviarPrincipal(x); setT(""); }} voz={() => a.ir("voz")} />;
 }
 /** Pedido para conversar só sobre um assunto, de forma mais pessoal: a Aurora abre um chat paralelo em vez de misturar com o principal. */
 const CHAT_PESSOAL = [
@@ -195,7 +195,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
     salvar(c); setOcupado(true); setErro(null);
     if (tela.id !== "conversa") ir("conversa");
     try {
-      const r = await perguntarAurora(t, contextoDoAparelho(uid));
+      const r = await perguntarAurora(t, contextoDoAparelho(uid) + consumirAnexos());
       const blocos = [...(r.blocos ?? []), ...blocosPara(t)] as Bloco[];
       c = { ...c, msgs: [...c.msgs, { id: novoId(), role: "aurora", texto: r.texto, blocos, estado: blocos.some((x) => x.k === "kpis") ? "analisando" : "assistente", novo: true }] };
       salvar(c);

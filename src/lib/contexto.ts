@@ -43,3 +43,8 @@ export async function descobrirLocal(): Promise<{ cidade: string; uf?: string } 
     return { cidade: cidade.slice(0, 60), uf: String(j.principalSubdivision || "").trim().slice(0, 40) || undefined };
   } catch { return { erro: "Sem conexão para descobrir a cidade." }; }
 }
+
+/** Texto dos anexos da próxima pergunta (lido uma vez só). Vai junto com a pergunta, sem aparecer na bolha da conversa. */
+let anexosPend = "";
+export const guardarAnexos = (t: string) => { anexosPend = t; };
+export const consumirAnexos = () => { const t = anexosPend; anexosPend = ""; return t; };

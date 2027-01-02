@@ -3,7 +3,7 @@ import { Megaphone, Rocket } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { diaSemanaMes } from "../lib/tempo";
 import { useA2 } from "./ctx";
-import { Botao, Esqueleto, Filtros, Linha, Rotulo, Topo, Vazio, falha } from "./ui";
+import { Botao, Esqueleto, Filtros, Linha, Rotulo, Topo, Vazio, falha, Erro, useFalha } from "./ui";
 
 const par = (linhas: [string, string][]) => <div className="a2-card">{linhas.map(([k, v]) => <div key={k} className="a2-pair" style={{ padding: "8px 0", borderBottom: "1px solid var(--line)", fontSize: 14 }}><span className="a2-note" style={{ fontSize: 14 }}>{k}</span><b style={{ fontWeight: 600, textAlign: "right" }}>{v}</b></div>)}</div>;
 const dia = (d?: string | null) => (d ? diaSemanaMes(d) : "—");
@@ -13,10 +13,11 @@ const n = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleStrin
 export function Conteudos() {
   const a = useA2(); const tid = a.perfil.tenantId;
   const [l, setL] = useState<any[] | null>(null); const [f, setF] = useState("todos");
+  const { erro, marcar, tentar, tent } = useFalha(setL);
   useEffect(() => {
     if (!supabase || !tid) { setL([]); return; }
-    void supabase.from("marketing_content").select("id,title,platform,status,publish_date").eq("tenant_id", tid).is("deleted_at", null).order("created_at", { ascending: false }).limit(100).then(({ data, error }) => setL(falha(error) ? [] : data ?? []));
-  }, [tid]);
+    void supabase.from("marketing_content").select("id,title,platform,status,publish_date").eq("tenant_id", tid).is("deleted_at", null).order("created_at", { ascending: false }).limit(100).then(({ data, error }) => setL(marcar(error) ? [] : data ?? []));
+  }, [tid, tent]);
   const status = useMemo(() => [...new Set((l ?? []).map((x) => x.status).filter(Boolean))] as string[], [l]);
   const vis = (l ?? []).filter((x) => f === "todos" || x.status === f);
   return (
@@ -24,7 +25,7 @@ export function Conteudos() {
       <Topo titulo="Conteúdos" voltar={a.voltar} />
       <div className="a2-body">
         {status.length > 1 && <Filtros itens={[{ id: "todos", nome: "Todos" }, ...status.map((s) => ({ id: s, nome: s }))]} valor={f} mudar={setF} />}
-        {l === null ? <Esqueleto n={3} /> : vis.length === 0 ? <Vazio titulo="Nenhum conteúdo" texto="Os conteúdos de marketing do SPY aparecem aqui." /> : <div>{vis.map((x) => <Linha key={x.id} icone={Megaphone} t1={x.title ?? "Conteúdo"} t2={[x.platform, x.status, x.publish_date ? dia(x.publish_date) : ""].filter(Boolean).join(" · ")} onClick={() => a.ir("conteudo", { id: x.id })} />)}</div>}
+        {l === null ? <Esqueleto n={3} /> : erro ? <Erro texto="Não consegui carregar esta lista agora." de_novo={tentar} /> : vis.length === 0 ? <Vazio titulo="Nenhum conteúdo" texto="Os conteúdos de marketing do SPY aparecem aqui." /> : <div>{vis.map((x) => <Linha key={x.id} icone={Megaphone} t1={x.title ?? "Conteúdo"} t2={[x.platform, x.status, x.publish_date ? dia(x.publish_date) : ""].filter(Boolean).join(" · ")} onClick={() => a.ir("conteudo", { id: x.id })} />)}</div>}
       </div>
     </>
   );
@@ -56,14 +57,15 @@ export function ConteudoDetalhe() {
 export function Implementacoes() {
   const a = useA2(); const tid = a.perfil.tenantId;
   const [l, setL] = useState<any[] | null>(null); const [nomes, setNomes] = useState<Record<string, string>>({}); const [f, setF] = useState("todas");
+  const { erro, marcar, tentar, tent } = useFalha(setL);
   useEffect(() => {
     const db = supabase; if (!db || !tid) { setL([]); return; }
     void db.from("implementations").select("id,cliente_id,status,responsavel,go_live_date,created_at").eq("tenant_id", tid).order("created_at", { ascending: false }).limit(100).then(async ({ data, error }) => {
-      const r = falha(error) ? [] : data ?? []; setL(r);
+      const r = marcar(error) ? [] : data ?? []; setL(r);
       const ids = [...new Set(r.map((x: any) => x.cliente_id).filter(Boolean))] as string[];
       if (ids.length) { const { data: cs } = await db.from("clientes").select("id,name").eq("tenant_id", tid).in("id", ids); setNomes(Object.fromEntries((cs ?? []).map((c: any) => [c.id, c.name]))); }
     });
-  }, [tid]);
+  }, [tid, tent]);
   const status = useMemo(() => [...new Set((l ?? []).map((x) => x.status).filter(Boolean))] as string[], [l]);
   const vis = (l ?? []).filter((x) => f === "todas" || x.status === f);
   return (
@@ -71,7 +73,7 @@ export function Implementacoes() {
       <Topo titulo="Implementações" voltar={a.voltar} />
       <div className="a2-body">
         {status.length > 1 && <Filtros itens={[{ id: "todas", nome: "Todas" }, ...status.map((s) => ({ id: s, nome: s }))]} valor={f} mudar={setF} />}
-        {l === null ? <Esqueleto n={3} /> : vis.length === 0 ? <Vazio titulo="Nenhuma implementação" texto="Os clientes em implementação no SPY aparecem aqui." /> : <div>{vis.map((x) => <Linha key={x.id} icone={Rocket} t1={nomes[x.cliente_id] ?? "Cliente"} t2={[x.status, x.responsavel, x.go_live_date ? `go-live ${dia(x.go_live_date)}` : ""].filter(Boolean).join(" · ")} onClick={() => a.ir("implementacao", { id: x.id, nome: nomes[x.cliente_id] })} />)}</div>}
+        {l === null ? <Esqueleto n={3} /> : erro ? <Erro texto="Não consegui carregar esta lista agora." de_novo={tentar} /> : vis.length === 0 ? <Vazio titulo="Nenhuma implementação" texto="Os clientes em implementação no SPY aparecem aqui." /> : <div>{vis.map((x) => <Linha key={x.id} icone={Rocket} t1={nomes[x.cliente_id] ?? "Cliente"} t2={[x.status, x.responsavel, x.go_live_date ? `go-live ${dia(x.go_live_date)}` : ""].filter(Boolean).join(" · ")} onClick={() => a.ir("implementacao", { id: x.id, nome: nomes[x.cliente_id] })} />)}</div>}
       </div>
     </>
   );

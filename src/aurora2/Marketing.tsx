@@ -3,7 +3,7 @@ import { Mail, Megaphone, TrendingUp } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { diaSemanaMes } from "../lib/tempo";
 import { useA2 } from "./ctx";
-import { Botao, Esqueleto, Filtros, Linha, Topo, Vazio, compacto, falha } from "./ui";
+import { Botao, Esqueleto, Filtros, Linha, Topo, Vazio, compacto, falha, Erro, useFalha } from "./ui";
 
 const par = (linhas: [string, string][]) => <div className="a2-card">{linhas.map(([k, v]) => <div key={k} className="a2-pair" style={{ padding: "8px 0", borderBottom: "1px solid var(--line)", fontSize: 14 }}><span className="a2-note" style={{ fontSize: 14 }}>{k}</span><b style={{ fontWeight: 600, textAlign: "right" }}>{v}</b></div>)}</div>;
 const dia = (d?: string | null) => (d ? diaSemanaMes(d) : "—");
@@ -13,19 +13,19 @@ const pct = (a: number | null | undefined, b: number | null | undefined) => (a !
 /** Campanhas de anúncios e de e-mail (as apagadas ficam de fora). Leitura direta do banco do SPY. */
 export function Campanhas() {
   const a = useA2(); const tid = a.perfil.tenantId;
-  const [ads, setAds] = useState<any[] | null>(null); const [em, setEm] = useState<any[] | null>(null); const [f, setF] = useState("ads");
+  const [ads, setAds] = useState<any[] | null>(null); const [em, setEm] = useState<any[] | null>(null); const { erro, marcar, tentar, tent } = useFalha((v) => { setAds(v); setEm(v); }); const [f, setF] = useState("ads");
   useEffect(() => {
     if (!supabase || !tid) { setAds([]); setEm([]); return; }
-    void supabase.from("marketing_campaigns").select("id,name,platform,status,budget,amount_spent,leads_generated,cpl,roi_percent,start_date,end_date").eq("tenant_id", tid).is("deleted_at", null).order("created_at", { ascending: false }).limit(60).then(({ data, error }) => setAds(falha(error) ? [] : data ?? []));
-    void supabase.from("email_campaigns").select("id,name,subject,status,total,sent,failed,opened,clicked,started_at,agendada_para,created_at").eq("tenant_id", tid).neq("status", "deleted").order("created_at", { ascending: false }).limit(60).then(({ data, error }) => setEm(falha(error) ? [] : data ?? []));
-  }, [tid]);
+    void supabase.from("marketing_campaigns").select("id,name,platform,status,budget,amount_spent,leads_generated,cpl,roi_percent,start_date,end_date").eq("tenant_id", tid).is("deleted_at", null).order("created_at", { ascending: false }).limit(60).then(({ data, error }) => setAds(marcar(error) ? [] : data ?? []));
+    void supabase.from("email_campaigns").select("id,name,subject,status,total,sent,failed,opened,clicked,started_at,agendada_para,created_at").eq("tenant_id", tid).neq("status", "deleted").order("created_at", { ascending: false }).limit(60).then(({ data, error }) => setEm(marcar(error) ? [] : data ?? []));
+  }, [tid, tent]);
   return (
     <>
       <Topo titulo="Campanhas" voltar={a.voltar} />
       <div className="a2-body">
         <Filtros itens={[{ id: "ads", nome: "Anúncios" }, { id: "email", nome: "E-mail" }]} valor={f} mudar={setF} />
-        {f === "ads" ? (ads === null ? <Esqueleto n={3} /> : ads.length === 0 ? <Vazio titulo="Nenhuma campanha de anúncios" texto="As campanhas cadastradas no SPY aparecem aqui." /> : <div>{ads.map((c) => <Linha key={c.id} icone={Megaphone} t1={c.name ?? "Campanha"} t2={[c.platform, c.status, c.leads_generated != null ? `${n(c.leads_generated)} leads` : "", c.amount_spent ? `gasto ${compacto(Number(c.amount_spent))}` : ""].filter(Boolean).join(" · ")} />)}</div>)
-          : (em === null ? <Esqueleto n={3} /> : em.length === 0 ? <Vazio titulo="Nenhuma campanha de e-mail" texto="Os envios de e-mail do SPY aparecem aqui." /> : <div>{em.map((c) => <Linha key={c.id} icone={Mail} t1={c.name ?? c.subject ?? "Campanha"} t2={[c.status, `${n(c.sent)} enviados`, c.sent ? `${pct(c.opened, c.sent)} abertos` : "", c.started_at ? dia(c.started_at) : ""].filter(Boolean).join(" · ")} onClick={() => a.ir("campanha", { id: c.id })} />)}</div>)}
+        {f === "ads" ? (ads === null ? <Esqueleto n={3} /> : erro ? <Erro texto="Não consegui carregar as campanhas agora." de_novo={tentar} /> : ads.length === 0 ? <Vazio titulo="Nenhuma campanha de anúncios" texto="As campanhas cadastradas no SPY aparecem aqui." /> : <div>{ads.map((c) => <Linha key={c.id} icone={Megaphone} t1={c.name ?? "Campanha"} t2={[c.platform, c.status, c.leads_generated != null ? `${n(c.leads_generated)} leads` : "", c.amount_spent ? `gasto ${compacto(Number(c.amount_spent))}` : ""].filter(Boolean).join(" · ")} />)}</div>)
+          : (em === null ? <Esqueleto n={3} /> : erro ? <Erro texto="Não consegui carregar as campanhas agora." de_novo={tentar} /> : em.length === 0 ? <Vazio titulo="Nenhuma campanha de e-mail" texto="Os envios de e-mail do SPY aparecem aqui." /> : <div>{em.map((c) => <Linha key={c.id} icone={Mail} t1={c.name ?? c.subject ?? "Campanha"} t2={[c.status, `${n(c.sent)} enviados`, c.sent ? `${pct(c.opened, c.sent)} abertos` : "", c.started_at ? dia(c.started_at) : ""].filter(Boolean).join(" · ")} onClick={() => a.ir("campanha", { id: c.id })} />)}</div>)}
       </div>
     </>
   );
@@ -57,10 +57,11 @@ export function CampanhaDetalhe() {
 export function Previsao() {
   const a = useA2(); const tid = a.perfil.tenantId;
   const [l, setL] = useState<any[] | null>(null);
+  const { erro, marcar, tentar, tent } = useFalha(setL);
   useEffect(() => {
     if (!supabase || !tid) { setL([]); return; }
-    void supabase.from("proposals").select("id,titulo,cliente,valor,status,probabilidade,previsao_fechamento,validade").eq("tenant_id", tid).is("arquivado_em", null).eq("status", "Enviada").order("previsao_fechamento", { ascending: true, nullsFirst: false }).limit(200).then(({ data, error }) => setL(falha(error) ? [] : data ?? []));
-  }, [tid]);
+    void supabase.from("proposals").select("id,titulo,cliente,valor,status,probabilidade,previsao_fechamento,validade").eq("tenant_id", tid).is("arquivado_em", null).eq("status", "Enviada").order("previsao_fechamento", { ascending: true, nullsFirst: false }).limit(200).then(({ data, error }) => setL(marcar(error) ? [] : data ?? []));
+  }, [tid, tent]);
   const r = useMemo(() => {
     let total = 0, ponderado = 0, semProb = 0;
     for (const p of l ?? []) { const v = Number(p.valor) || 0; total += v; if (p.probabilidade != null) ponderado += v * (p.probabilidade / 100); else semProb++; }
@@ -71,7 +72,7 @@ export function Previsao() {
       <Topo titulo="Previsão" voltar={a.voltar} />
       <div className="a2-body">
         <span className="a2-note">Só propostas enviadas e ainda sem resposta. A previsão usa a probabilidade cadastrada em cada proposta; onde não há, o valor entra sem ajuste.</span>
-        {l === null ? <Esqueleto n={3} /> : l.length === 0 ? <Vazio titulo="Nada para prever agora" texto="Não há propostas enviadas aguardando resposta." /> : (
+        {l === null ? <Esqueleto n={3} /> : erro ? <Erro texto="Não consegui carregar esta lista agora." de_novo={tentar} /> : l.length === 0 ? <Vazio titulo="Nada para prever agora" texto="Não há propostas enviadas aguardando resposta." /> : (
           <>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <div className="a2-card" style={{ flex: 1, minWidth: 140 }}><span className="a2-note" style={{ fontSize: 13 }}>Em aberto</span><b style={{ fontSize: 20 }}>{compacto(r.total)}</b></div>
