@@ -63,8 +63,8 @@ export async function executarDisparo(id: string): Promise<string | null> {
   try { const r = await spyFetch(`/api/message-triggers/${id}/executar`, { method: "POST" }); return r.ok ? null : "O SPY não conseguiu enviar agora. Tente de novo."; } catch { return "Sem conexão com o SPY."; }
 }
 /** Pergunta à Aurora (mesmo núcleo do WhatsApp). O núcleo pode devolver `blocks` estruturados; se não devolver, vai só o texto. */
-export async function perguntarAurora(message: string): Promise<{ texto: string; blocos?: any[]; audio?: string }> {
-  const r = await spyFetch("/api/ai/aurora-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message }) });
+export async function perguntarAurora(message: string, contexto?: string): Promise<{ texto: string; blocos?: any[]; audio?: string }> {
+  const r = await spyFetch("/api/ai/aurora-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: contexto ? `${contexto}\n\n${message}` : message }) });
   if (r.status === 401) throw new Error("401");
   let d: any; try { d = await r.json(); } catch { throw new Error("A Aurora está indisponível agora."); }
   if (!r.ok || d.error) throw new Error(d.error ?? "A Aurora está indisponível agora.");

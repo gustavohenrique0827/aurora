@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Building2, Briefcase, Users, Target, Search, Plus, Trash2, Pencil, Link2, X, Mic, MessageSquare, ChartColumn, TrendingUp, Radar as R, Phone, Workflow, Zap, Menu, Bell, Check, ArrowRight, Eye, EyeOff, Mail, Lock, UserRound, Sparkles } from "lucide-react";
 import { useA2, type Papel } from "./ctx";
+import { saudacao } from "../lib/contexto";
 import { Botao, Caixa, Capsula, Filtros, Linha, Radio, Rotulo, Topo, Vazio, ic, compacto } from "./ui";
 import { CapivaraGrande, CapivaraPequena } from "./Capivara";
 import { useAuroraVoice, MENSAGEM_DE_ERRO_DE_VOZ } from "../hooks/useAuroraVoice";
@@ -110,7 +111,7 @@ const TILES = [
 ];
 export function Inicio({ nome }: { nome: string }) {
   const a = useA2(); const [t, setT] = useState("");
-  const h = new Date().getHours(); const saud = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  const saud = saudacao();
   const top = a.dados.feed.find((f) => f.tipo === "insight");
   return (
     <>

@@ -162,7 +162,7 @@ export function Avisos() {
   const est = a.notif; const pendentes = base.filter((x) => x.tipo === "aprovacao").length;
   return (
     <>
-      <Topo titulo="Avisos" voltar={a.voltar} semSino fim={<>{a.naoLidos > 0 && <button className="a2-btn t sm" onClick={a.lerTodos}>Marcar como lidos</button>}<button className="a2-ib" aria-label="Preferências de aviso" aria-pressed={pref} onClick={() => setPref((p) => !p)}>{ic(Settings2, 20)}</button></>} />
+      <Topo titulo="Avisos" voltar={a.voltar} semSino fim={<>{a.naoLidos > 0 && <button className="a2-btn t sm" onClick={a.lerTodos}>Marcar como lidos</button>}{base.length > 0 && <button className="a2-btn t sm" onClick={() => { if (confirm("Limpar todos os avisos desta lista? Eles somem daqui e são marcados como lidos.")) { a.limparAvisos(); a.aviso("Avisos limpos."); } }}>Limpar</button>}<button className="a2-ib" aria-label="Preferências de aviso" aria-pressed={pref} onClick={() => setPref((p) => !p)}>{ic(Settings2, 20)}</button></>} />
       <div className="a2-body">
         {est !== "ativas" && (
           <div className="a2-card">

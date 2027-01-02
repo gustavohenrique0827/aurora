@@ -3,6 +3,7 @@ import { Bell, Home, MessageSquare, ChartColumn, Radar as RadarIco, LayoutGrid }
 import type { Perfil } from "../lib/dados";
 import { novoId, criarTarefa } from "../lib/dados";
 import { usePrefs } from "../lib/preferencias";
+import { contextoDoAparelho } from "../lib/contexto";
 import { lerPrefs2, salvarPrefs2 } from "../lib/prefs2";
 import { primeiroNome } from "../lib/auroraChat";
 import { carregarTudo, executarDisparo, perguntarAurora, VAZIO, type Dados2 } from "./dados2";
@@ -193,7 +194,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
     salvar(c); setOcupado(true); setErro(null);
     if (tela.id !== "conversa") ir("conversa");
     try {
-      const r = await perguntarAurora(t);
+      const r = await perguntarAurora(t, contextoDoAparelho(uid));
       const blocos = [...(r.blocos ?? []), ...blocosPara(t)] as Bloco[];
       c = { ...c, msgs: [...c.msgs, { id: novoId(), role: "aurora", texto: r.texto, blocos, estado: blocos.some((x) => x.k === "kpis") ? "analisando" : "assistente", novo: true }] };
       salvar(c);
@@ -202,7 +203,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
       if (e?.message === "401") { aviso("Sua sessão expirou. Entre de novo."); onSair(); return; }
       setErro(e instanceof TypeError ? "Sem conexão com a internet. Confira e tente de novo." : e?.message ?? "Não consegui falar com a Aurora agora.");
     } finally { setOcupado(false); }
-  }, [conv, ocupado, salvar, tela.id, ir, blocosPara, recarregarDados, aviso, onSair]);
+  }, [conv, ocupado, salvar, tela.id, ir, blocosPara, recarregarDados, aviso, onSair, uid]);
 
   const abrirAprovacao = useCallback((id?: string) => {
     const d = id ? dados.aprovacoes.find((a) => a.id === id) : dados.aprovacoes[0];
@@ -252,6 +253,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
     npref, mudarNpref: (p) => setNpref((o) => { const n = { ...o, ...p }; gravar(`a2_np_${uid}`, n); return n; }),
     dispensar: (id) => setDisp((l) => { const n = [id, ...l].slice(0, 400); gravar(`a2_disp_${uid}`, n); return n; }),
     abrirAviso: (id) => { const x = avisos.find((y) => y.id === id); if (!x) return; setLidos((l) => { const n = l.includes(id) ? l : [id, ...l].slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }); setFaixa(null); if (x.tipo === "aprovacao" && x.ref) abrirAprovacao(x.ref); else ir("avisos"); },
+    limparAvisos: () => { const ids = avisos.map((x) => x.id); setLidos((l) => { const n = [...new Set([...ids, ...l])].slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }); setDisp((l) => { const n = [...new Set([...ids, ...l])].slice(0, 400); gravar(`a2_disp_${uid}`, n); return n; }); },
     lerAviso: (id) => setLidos((l) => { const n = l.includes(id) ? l : [id, ...l].slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }), lerTodos: () => setLidos((l) => { const n = [...avisos.map((x) => x.id), ...l].filter((v, i, a) => a.indexOf(v) === i).slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }),
     reunioes, avisos, naoLidos, notif, ativarNotif: () => { void pedirNotif().then((e) => { setNotif(e); aviso(e === "ativas" ? "Notificações ativadas." : e === "bloqueada" ? "O iPhone bloqueou as notificações. Ative em Ajustes." : "Este aparelho não aceita notificações aqui."); }); },
     irChat: () => { setConvId("principal"); setMenu(false); setPilha([{ id: "conversa" }]); },

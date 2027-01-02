@@ -6,6 +6,7 @@ export const fusoValido = (f: unknown): f is string => {
   if (typeof f !== "string" || !f) return false;
   try { new Intl.DateTimeFormat("pt-BR", { timeZone: f }); return true; } catch { return false; }
 };
+export const fusoAtual = () => cfg.fuso;
 export const definirTempo = (c: Partial<typeof cfg>) => {
   cfg = { fuso: fusoValido(c.fuso) ? c.fuso : cfg.fuso, hora24: c.hora24 ?? cfg.hora24 };
 };

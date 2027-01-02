@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Megaphone, Wallet, FileText, Video, Building2, Bot, Check, Library, Workflow, Link2, Brain, Gauge, Users, Sun, MessageSquare, Calendar, Mail, Folder, LayoutGrid, UserRound, ChevronRight, Plus, Trash2, Zap, Target, ChartColumn, RefreshCw, TrendingUp, Radar as R } from "lucide-react";
 import { useA2, type TelaId } from "./ctx";
+import { descobrirLocal, gravarLocal, lerLocal, periodo, saudacao, type Local } from "../lib/contexto";
+import { fusoAtual } from "../lib/tempo";
 import { ASSUNTOS } from "./Aurora2";
 import { AGENTES_POR_MODULO, cadastroEmpresa, esquecerMemoria, planoNome, whatsConectados } from "./dados2";
-import { Botao, Esqueleto, Filtros, Linha, Topo, Vazio, ic, Rotulo, real } from "./ui";
+import { Botao, Esqueleto, Filtros, Linha, Toggle, Topo, Vazio, ic, Rotulo, real } from "./ui";
 import { diaSemanaMes } from "../lib/tempo";
 
 const GRUPOS_MAIS: { t: string; itens: { id: string; i: any; n: string }[] }[] = [
@@ -101,12 +103,38 @@ export function Memoria() {
 }
 
 const Ok = () => <span style={{ width: 28, height: 28, borderRadius: 14, background: "var(--acc)", color: "var(--on)", display: "grid", placeItems: "center", flex: "none" }}>{ic(Check, 16)}</span>;
+/** Hora e lugar do aparelho: o horário é automático; a localização só liga se a pessoa quiser (fica só cidade e estado neste aparelho). */
+function LocalizacaoHorario() {
+  const a = useA2(); const uid = a.perfil.id;
+  const [loc, setLoc] = useState<Local>(() => lerLocal(uid)); const [busy, setBusy] = useState(false);
+  const fuso = fusoAtual();
+  const ligar = async (v: boolean) => {
+    if (!v) { const n: Local = { ativa: false }; gravarLocal(uid, n); setLoc(n); a.aviso("Localização desligada."); return; }
+    if (!confirm("Ligar a localização? O aparelho informa onde você está, as coordenadas são arredondadas (cerca de 1 km) e enviadas a um serviço que descobre a cidade. Só a cidade e o estado ficam guardados neste aparelho e vão junto com as suas perguntas à Aurora.")) return;
+    setBusy(true); const r = await descobrirLocal(); setBusy(false);
+    if ("erro" in r) { a.aviso(r.erro); return; }
+    const n: Local = { ativa: true, cidade: r.cidade, uf: r.uf, em: Date.now() }; gravarLocal(uid, n); setLoc(n); a.aviso(`Localização: ${r.cidade}.`);
+  };
+  return (
+    <div className="a2-card">
+      <div className="a2-pair" style={{ alignItems: "center" }}><span style={{ fontWeight: 600 }}>Horário</span><span className="a2-note" style={{ fontSize: 14 }}>{saudacao()} · {periodo()} · {fuso}</span></div>
+      <div className="a2-pair" style={{ alignItems: "center" }}>
+        <span><b style={{ fontWeight: 600 }}>Localização</b><br /><span className="a2-note" style={{ fontSize: 13 }}>{busy ? "Procurando…" : loc.ativa && loc.cidade ? `${loc.cidade}${loc.uf ? `/${loc.uf}` : ""}` : "Desligada"}</span></span>
+        <Toggle on={loc.ativa} mudar={(v) => void ligar(v)} nome="Usar a minha localização" />
+      </div>
+      {loc.ativa && <Botao t="s" pequeno disabled={busy} onClick={() => void ligar(true)}>Atualizar localização</Botao>}
+      <span className="a2-note" style={{ fontSize: 12 }}>A Aurora usa o horário e a cidade para falar no tempo certo, como "bom dia" e "amanhã".</span>
+    </div>
+  );
+}
+
 export function Conexoes() {
   const a = useA2(); const d = a.dados; const g = d.conectores.google; const w = whatsConectados(d.canais);
   return (
     <>
       <Topo titulo="Conexões" voltar={a.voltar} />
       <div className="a2-body">
+        <LocalizacaoHorario />
         <Linha icone={Link2} t1="SPY CRM" t2="Conectado · essencial" fim={<Ok />} />
         <Linha icone={MessageSquare} t1="WhatsApp" t2={w.total ? `${w.ok} de ${w.total} número(s) conectado(s) · essencial` : "Falta conectar um número no SPY"} fim={w.ok ? <Ok /> : <span className="a2-tag">{w.total ? "Desconectado" : "Pendente"}</span>} />
         <Linha icone={Calendar} t1="Google Calendar" t2={g.length ? `Expansão · ${g[0].google_email} (no SPY)` : "Expansão"} tag="Planejado" />
