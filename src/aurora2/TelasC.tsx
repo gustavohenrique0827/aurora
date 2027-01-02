@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, TrendingUp, Clock, Sparkles, Bell, Plus, ShieldCheck, ArrowRight, Workflow, Bot, MessageSquare, Calendar, Users, RefreshCw, Settings2, X } from "lucide-react";
 import { useA2 } from "./ctx";
-import { Botao, Caixa, Erro, Esqueleto, Filtros, Linha, Rotulo, Toggle, Topo, Vazio, ic, compacto } from "./ui";
+import { Botao, LinkSpy, Caixa, Erro, Esqueleto, Filtros, Linha, Rotulo, Toggle, Topo, Vazio, ic, compacto } from "./ui";
 import { CapivaraPequena } from "./Capivara";
 import { ConversaoVista, EquipeVista, FunilVista, MetasVista } from "./Inteligencia";
 import { marcarTarefa, criarTarefa } from "../lib/dados";
@@ -65,6 +65,7 @@ export function Oportunidade() {
       <div className="a2-form">
         <Botao onClick={() => a.enviarNova(`Prepare a repescagem para este caso e me mande para aprovar: ${i.titulo}`)}>Preparar repescagem {ic(ArrowRight, 18)}</Botao>
         <Botao t="s" onClick={() => a.fazer({ nome: "", fazer: "tarefa", p: i.titulo })}>Transformar em tarefa</Botao>
+        <LinkSpy caminho="/app/crm/radar" t="t">Abrir o Radar no SPY</LinkSpy>
       </div>
     </>
   );
@@ -230,6 +231,8 @@ export function TarefaDetalhe() {
         <div className="a2-card">{linhas.map(([k, v]) => <div key={k} className="a2-pair" style={{ padding: "8px 0", borderBottom: "1px solid var(--line)", fontSize: 14 }}><span className="a2-note" style={{ fontSize: 14 }}>{k}</span><b style={{ fontWeight: 600, textAlign: "right" }}>{v}</b></div>)}</div>
         <Botao onClick={() => void alternar()}>{feita ? "Reabrir tarefa" : "Marcar como concluída"}</Botao>
         <Botao t="s" onClick={() => a.enviarNova(`Me ajude a resolver esta tarefa: ${atual.title}`)}>Pedir ajuda à Aurora</Botao>
+        {atual.lead_id && <LinkSpy caminho={`/app/crm/pipeline?leadId=${atual.lead_id}`} t="t">Abrir o lead no SPY</LinkSpy>}
+        <LinkSpy caminho="/app/tarefas" t="t">Abrir tarefas no SPY</LinkSpy>
       </div>
     </>
   );

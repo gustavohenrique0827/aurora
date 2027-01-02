@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { diaSemanaMes } from "../lib/tempo";
 import { Bot, Building2, Link2, MessageSquare, Brain, Bell, Calendar, ShieldCheck, Check, Circle, ChartColumn, Users, Target, Workflow } from "lucide-react";
 import { useA2, type Bloco, type Msg } from "./ctx";
-import { Botao, Capsula, Linha, Folha, Toggle, TopoChat, Rotulo, ic } from "./ui";
+import { Botao, LinkSpy, Capsula, Linha, Folha, Toggle, TopoChat, Rotulo, ic } from "./ui";
 import { CapivaraGrande, CapivaraPequena } from "./Capivara";
 import { trechosDaResposta } from "../lib/auroraChat";
 import { cadastroEmpresa, planoNome, whatsConectados } from "./dados2";
@@ -117,6 +117,7 @@ export function FolhaAprovacao() {
       {p.mensagem_sugerida && <div className="a2-card" style={{ whiteSpace: "pre-wrap", fontSize: 14 }}>{p.mensagem_sugerida}</div>}
       <Botao disabled={env} onClick={() => { setEnv(true); a.aprovarEnviar(); }}>{env ? "Enviando…" : <>Aprovar e enviar {ic(Check, 18)}</>}</Botao>
       <Botao t="s" onClick={() => { a.fecharAprovacao(); a.enviar("Quero revisar a mensagem do disparo antes de aprovar"); }}>Revisar mensagem</Botao>
+      <LinkSpy caminho="/app/configuracoes/engajamento/automacoes" t="t">Ver no SPY</LinkSpy>
       <Botao t="t" onClick={a.fecharAprovacao}>Agora não</Botao>
     </Folha>
   );

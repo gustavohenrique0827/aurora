@@ -10,17 +10,20 @@ export interface Dados2 {
   agentes: any[]; memoria: any[]; auditoria: any[]; biblioteca: { propostas: any[]; conteudos: any[] }; programadas: any[];
   usoSemana: { dia: string; tokens: number }[]; usoTotalMes: number; auditoriaSemana: number;
   carregado: boolean;
+  falhas?: number;
 }
 export const VAZIO: Dados2 = { empresa: null, resumo: null, feed: [], aprovacoes: [], metas: [], canais: [], conectores: { automacoes: [], google: [] }, agentes: [], memoria: [], auditoria: [], biblioteca: { propostas: [], conteudos: [] }, programadas: [], usoSemana: [], usoTotalMes: 0, auditoriaSemana: 0, carregado: false };
 
-const seguro = async <T,>(p: PromiseLike<T> | Promise<T>, f: T): Promise<T> => { try { return await p; } catch { return f; } };
+let falhas = 0;
+const seguro = async <T,>(p: PromiseLike<T> | Promise<T>, f: T): Promise<T> => { try { return await p; } catch { falhas++; return f; } };
 
 /** O Supabase devolve no máximo 1000 linhas por pedido: pagina para não subcontar o uso. */
 async function linhasDeUso(tenantId: string, desde: string): Promise<{ created_at: string; total_tokens: number | null }[]> {
   if (!supabase) return [];
   const out: any[] = [];
   for (let p = 0; p < 30; p++) {
-    const { data } = await supabase.from("ai_usage_log").select("created_at,total_tokens").eq("tenant_id", tenantId).gte("created_at", desde).order("created_at", { ascending: false }).range(p * 1000, p * 1000 + 999);
+    const { data, error } = await supabase.from("ai_usage_log").select("created_at,total_tokens").eq("tenant_id", tenantId).gte("created_at", desde).order("created_at", { ascending: false }).range(p * 1000, p * 1000 + 999);
+    if (error) throw error;
     if (!data?.length) break;
     out.push(...data);
     if (data.length < 1000) break;
@@ -30,6 +33,7 @@ async function linhasDeUso(tenantId: string, desde: string): Promise<{ created_a
 
 export async function carregarTudo(tenantId: string): Promise<Dados2> {
   const db = supabase;
+  falhas = 0;
   const desde7 = new Date(Date.now() - 7 * 86400000).toISOString();
   const iniMes = new Date(); iniMes.setDate(1); iniMes.setHours(0, 0, 0, 0);
   const iniUso = new Date(Math.min(+iniMes, Date.now() - 7 * 86400000));
@@ -37,19 +41,19 @@ export async function carregarTudo(tenantId: string): Promise<Dados2> {
     seguro(Promise.resolve(db?.from("tenants").select("id,name,plan,niche,timezone,modules").eq("id", tenantId).maybeSingle()).then((r: any) => (r?.data ? { id: r.data.id, nome: r.data.name, plano: r.data.plan ?? null, nicho: r.data.niche ?? null, fuso: r.data.timezone ?? null, modulos: (r.data.modules && typeof r.data.modules === "object" ? r.data.modules : {}) as Record<string, boolean> } : null)), null),
     seguro(carregarResumoEmpresa(), null), seguro(carregarFeed(tenantId), []), seguro(carregarAprovacoes(tenantId), []),
     seguro(carregarMetas(tenantId), []), seguro(carregarCanais(tenantId), []), seguro(carregarConectores(tenantId), { automacoes: [], google: [] }),
-    seguro(Promise.resolve(db?.from("aurora_agents").select("id,name,role,description,active,last_execution_at").eq("tenant_id", tenantId).order("name")).then((r: any) => r?.data ?? []), []),
-    seguro(Promise.resolve(db?.from("aurora_learnings").select("id,category,content,confidence,active,created_at,is_platform_wide").eq("tenant_id", tenantId).eq("active", true).order("created_at", { ascending: false }).limit(60)).then((r: any) => r?.data ?? []), []),
-    seguro(Promise.resolve(db?.from("aurora_audit_log").select("id,actor,action,details,created_at").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(40)).then((r: any) => r?.data ?? []), []),
+    seguro(Promise.resolve(db?.from("aurora_agents").select("id,name,role,description,active,last_execution_at").eq("tenant_id", tenantId).order("name")).then((r: any) => { if (r?.error) throw r.error; return r?.data ?? []; }), []),
+    seguro(Promise.resolve(db?.from("aurora_learnings").select("id,category,content,confidence,active,created_at,is_platform_wide").eq("tenant_id", tenantId).eq("active", true).order("created_at", { ascending: false }).limit(60)).then((r: any) => { if (r?.error) throw r.error; return r?.data ?? []; }), []),
+    seguro(Promise.resolve(db?.from("aurora_audit_log").select("id,actor,action,details,created_at").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(40)).then((r: any) => { if (r?.error) throw r.error; return r?.data ?? []; }), []),
     seguro(carregarBiblioteca(tenantId), { propostas: [], conteudos: [] }), seguro(carregarProgramadas(tenantId), []),
     seguro(linhasDeUso(tenantId, iniUso.toISOString()), []),
-    seguro(Promise.resolve(db?.from("aurora_audit_log").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).gte("created_at", desde7)).then((r: any) => r?.count ?? 0), 0),
+    seguro(Promise.resolve(db?.from("aurora_audit_log").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).gte("created_at", desde7)).then((r: any) => { if (r?.error) throw r.error; return r?.count ?? 0; }), 0),
   ]);
   const porDia = new Map<string, number>();
   for (let i = 6; i >= 0; i--) porDia.set(new Date(Date.now() - i * 86400000).toLocaleDateString("en-CA"), 0);
   for (const u of usoMes as any[]) { const d = new Date(u.created_at).toLocaleDateString("en-CA"); if (porDia.has(d)) porDia.set(d, (porDia.get(d) ?? 0) + (u.total_tokens ?? 0)); }
   return {
     empresa: emp, resumo, feed, aprovacoes, metas, canais, conectores, agentes, memoria, auditoria, biblioteca, programadas,
-    usoSemana: [...porDia].map(([dia, tokens]) => ({ dia, tokens })), usoTotalMes: (usoMes as any[]).filter((u) => new Date(u.created_at) >= iniMes).reduce((s, u) => s + (u.total_tokens ?? 0), 0), auditoriaSemana: audSem as number, carregado: true,
+    usoSemana: [...porDia].map(([dia, tokens]) => ({ dia, tokens })), usoTotalMes: (usoMes as any[]).filter((u) => new Date(u.created_at) >= iniMes).reduce((s, u) => s + (u.total_tokens ?? 0), 0), auditoriaSemana: audSem as number, carregado: true, falhas,
   };
 }
 

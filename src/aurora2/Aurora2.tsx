@@ -231,6 +231,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
     <Ctx.Provider value={valor}>
       <div className="a2"><div className="a2-frame">
         {!online && <div className="a2-banner" role="status">Sem conexão. O que já carregou continua aqui.</div>}
+        {online && perfil.tenantId && dados.carregado && (dados.falhas ?? 0) > 0 && <div className="a2-banner" role="status">Parte dos dados não carregou e algumas telas podem aparecer vazias. <button onClick={recarregarDados}>Tentar de novo</button></div>}
         {online && !perfil.tenantId && T !== "splash" && <div className="a2-banner" role="status">SPY desconectado: respondo sem dados da sua empresa. <button onClick={() => ir("conectar")}>Conectar SPY CRM</button></div>}
         <div className="a2-screen" key={T + (T === "conversa" ? conv.id : "")}>
           {T === "splash" && <Splash fim={() => ir("beneficios")} />}

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Menu, Share2, ArrowLeft, ChevronRight, Plus, Mic, Send, Bell, Check } from "lucide-react";
+import { ExternalLink, Menu, Share2, ArrowLeft, ChevronRight, Plus, Mic, Send, Bell, Check } from "lucide-react";
 import { useA2 } from "./ctx";
 import { CapivaraPequena, type Estado } from "./Capivara";
+import { SPY_URL } from "../lib/supabase";
 
 export const SW = 1.8;
 export const ic = (I: any, s = 22) => <I size={s} strokeWidth={SW} strokeLinecap="round" strokeLinejoin="round" aria-hidden />;
@@ -22,6 +23,10 @@ export function Topo({ titulo, sub, voltar, fim, semSino }: { titulo: string; su
 }
 export function Botao({ t = "p", pequeno, ...r }: { t?: "p" | "s" | "t"; pequeno?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button {...r} className={`a2-btn ${t}${pequeno ? " sm" : ""} ${r.className ?? ""}`} />;
+}
+/** Abre uma tela do SPY em outra aba/janela. Só leva para o SPY, não grava nada. */
+export function LinkSpy({ caminho, children, t = "s" }: { caminho: string; children: ReactNode; t?: "p" | "s" | "t" }) {
+  return <a className={`a2-btn ${t}`} href={`${SPY_URL}${caminho}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>{children}{ic(ExternalLink, 16)}</a>;
 }
 export function Filtros<T extends string>({ itens, valor, mudar }: { itens: { id: T; nome: string }[]; valor: T; mudar: (v: T) => void }) {
   return <div className="a2-chips" role="tablist">{itens.map((i) => <button key={i.id} role="tab" aria-selected={valor === i.id} className={`a2-chip${valor === i.id ? " on" : ""}`} onClick={() => mudar(i.id)}>{i.nome}</button>)}</div>;
