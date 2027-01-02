@@ -34,7 +34,11 @@ export function FunilVista() {
   return (
     <>
       <div className="a2-card">
-        {funis.length > 1 && <div className="a2-pair" style={{ alignItems: "center" }}><label htmlFor="a2-funil" className="a2-note" style={{ fontSize: 14 }}>Funil</label><select id="a2-funil" className="a2-sel" value={fid} onChange={(e) => setFid(e.target.value)}>{funis.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></div>}
+        <div className="a2-pair" style={{ alignItems: "center" }}>
+          <label htmlFor="a2-funil" className="a2-note" style={{ fontSize: 14 }}>Funil</label>
+          <select id="a2-funil" className="a2-sel" value={fid} onChange={(e) => setFid(e.target.value)} disabled={funis.length < 2} aria-label="Escolher o funil">{funis.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select>
+        </div>
+        {cont && <div className="a2-pair" style={{ fontSize: 13 }}><span className="a2-note">Total no funil</span><b style={{ fontWeight: 600 }}>{cont.reduce((s, n) => s + n, 0).toLocaleString("pt-BR")} leads</b></div>}
         {funil?.etapas.map((e, i) => <div key={i} style={{ display: "flex", flexDirection: "column", gap: 4, padding: "6px 0" }}>
         <div className="a2-pair" style={{ fontSize: 14 }}><span>{e}</span><b style={{ fontWeight: 600 }}>{cont ? cont[i].toLocaleString("pt-BR") : "…"}</b></div>
         <div style={{ height: 6, borderRadius: 3, background: "var(--chip)" }}><div style={{ height: 6, borderRadius: 3, background: "var(--acc)", width: `${cont ? Math.max(cont[i] ? 2 : 0, (cont[i] / max) * 100) : 0}%`, transition: "width .3s" }} /></div>
