@@ -3,6 +3,7 @@ import { Bell, Home, MessageSquare, ChartColumn, Radar as RadarIco, LayoutGrid }
 import type { Perfil } from "../lib/dados";
 import { novoId, criarTarefa } from "../lib/dados";
 import { usePrefs } from "../lib/preferencias";
+import { lerPrefs2, salvarPrefs2 } from "../lib/prefs2";
 import { primeiroNome } from "../lib/auroraChat";
 import { carregarTudo, executarDisparo, perguntarAurora, VAZIO, type Dados2 } from "./dados2";
 import { Ctx, useA2, type A2, type Acao, type Aviso, type PrefNotif, type Bloco, type Cfg, type Conversa, type Msg, type Papel, type TelaId } from "./ctx";
@@ -85,6 +86,23 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
   const [apro, setApro] = useState<{ id: string; d: any } | null>(null);
   const [online, setOnline] = useState(typeof navigator === "undefined" || navigator.onLine);
   useEffect(() => { const f = () => setOnline(navigator.onLine); window.addEventListener("online", f); window.addEventListener("offline", f); return () => { window.removeEventListener("online", f); window.removeEventListener("offline", f); }; }, []);
+  // ajustes na conta: ao entrar, o que está guardado no login vale (ou, se ainda não há nada, o deste aparelho sobe); depois, cada mudança é enviada
+  const prefsSinc = useRef(false);
+  useEffect(() => {
+    let vivo = true; prefsSinc.current = false;
+    void lerPrefs2().then((r) => {
+      if (!vivo) return;
+      if (r && (Object.keys(r.cfg ?? {}).length || Object.keys(r.npref ?? {}).length || r.papel)) {
+        if (Object.keys(r.cfg ?? {}).length) setCfg((o) => { const n = { ...o, ...r.cfg } as Cfg; gravar(`a2_cfg_${uid}`, n); return n; });
+        if (Object.keys(r.npref ?? {}).length) setNpref((o) => { const n = { ...o, ...r.npref }; gravar(`a2_np_${uid}`, n); return n; });
+        if (r.papel) { setPapel(r.papel); gravar(`a2_papel_${uid}`, r.papel); }
+      } else salvarPrefs2({ cfg, npref, papel });
+      prefsSinc.current = true;
+    });
+    return () => { vivo = false; };
+  }, [uid]);
+  useEffect(() => { if (prefsSinc.current) salvarPrefs2({ cfg, npref, papel }); }, [cfg, npref, papel]);
+
   const toastT = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const aviso = useCallback((m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(null), 3500); }, []);
