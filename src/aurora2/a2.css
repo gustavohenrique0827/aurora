@@ -373,3 +373,14 @@ html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0
 .a2-anexo i { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a2-anexo em { font-style: normal; font-size: 11px; color: var(--warn); flex: none; }
 .a2-anexo button { width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; color: var(--mute); background: transparent; border: 0; flex: none; }
+
+/* Web: revisão de acabamento */
+/* Painéis (mover etapa, anexar, adicionar pessoa) viram uma janela centralizada, não uma faixa de ponta a ponta */
+.a2-web .a2-scrim { align-items: center; justify-content: center; }
+.a2-web .a2-sheet { width: min(560px, calc(100% - 48px)); border: 1px solid var(--line); border-radius: 24px; padding-bottom: 16px; max-height: min(80%, 720px); }
+.a2-web .a2-sheet .grab { display: none; }
+/* Aviso rápido e faixa de notificação: estreitos e centralizados */
+.a2-web .a2-toast { left: 0; right: 0; margin-inline: auto; width: min(520px, calc(100% - 48px)); bottom: 120px; }
+.a2-web .a2-faixa { left: 0; right: 0; margin-inline: auto; width: min(560px, calc(100% - 48px)); top: 14px; }
+/* O título do topo acompanha a coluna do conteúdo em janelas largas */
+.a2-web .a2-top { padding-left: max(190px, calc((100% - 1040px) / 2 + 28px)); }
