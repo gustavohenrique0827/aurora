@@ -20,7 +20,7 @@ export function Mais() {
       <div className="a2-body">
         <Linha icone={UserRound} t1={a.perfil.nome || "Você"} t2={`${a.papel ? PAPEL[a.papel] : "Usuário"} · ${a.dados.empresa?.nome ?? "Sua empresa"}`}
           fim={<button className="a2-tag" aria-label="Trocar tema" onClick={() => a.mudarTema(a.tema === "claro" ? "escuro" : "claro")}>{a.tema === "claro" ? "Claro" : "Dark"}</button>} />
-        <div>{ITENS.map((x) => <button key={x.id} className="a2-li" onClick={() => (x.id === "conta" ? a.ir("conta") : x.id === "empresas" ? a.ir("empresa") : a.abrirAssunto(x.id))}>{ic(x.i, 20)}<span>{x.n}</span><span style={{ flex: "none", color: "var(--mute)" }}>{ic(ChevronRight, 20)}</span></button>)}</div>
+        <div>{ITENS.map((x) => <button key={x.id} className="a2-li" onClick={() => (x.id === "conta" ? a.ir("conta") : x.id === "empresas" ? a.ir("empresa") : x.id === "equipe" ? a.ir("equipe") : a.abrirAssunto(x.id))}>{ic(x.i, 20)}<span>{x.n}</span><span style={{ flex: "none", color: "var(--mute)" }}>{ic(ChevronRight, 20)}</span></button>)}</div>
         <Botao t="t" onClick={a.sair}>Sair</Botao>
       </div>
     </>

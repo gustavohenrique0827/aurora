@@ -12,13 +12,14 @@ import { ConversaTela, FolhaAprovacao } from "./TelasB";
 import { Radar, Oportunidade, Analises, Tarefas, Automacoes, Avisos, TarefaDetalhe } from "./TelasC";
 import { Conta } from "./Conta";
 import { Empresa } from "./Empresa";
+import { Equipe } from "./Equipe";
 import { Mais, Agentes, Playbooks, Memoria, Conexoes, Uso } from "./TelasD";
 import { Lateral } from "./Lateral";
 import { estadoNotif, pedirNotif, mostrarNotif } from "./notif";
 import "./a2.css";
 
 const ABAS: { id: TelaId; nome: string; i: any }[] = [{ id: "inicio", nome: "Início", i: Home }, { id: "conversas", nome: "Chat", i: MessageSquare }, { id: "analises", nome: "Análises", i: ChartColumn }, { id: "radar", nome: "Radar", i: RadarIco }, { id: "mais", nome: "Mais", i: LayoutGrid }];
-const COM_BARRA = new Set<TelaId>(["inicio", "conversas", "analises", "radar", "mais", "tarefas", "automacoes", "agentes", "playbooks", "memoria", "conexoes", "uso", "oportunidade", "conta", "empresa"]);
+const COM_BARRA = new Set<TelaId>(["inicio", "conversas", "analises", "radar", "mais", "tarefas", "automacoes", "agentes", "playbooks", "memoria", "conexoes", "uso", "oportunidade", "conta", "empresa", "equipe"]);
 const BARRA_ATIVA: Partial<Record<TelaId, TelaId>> = { conversa: "conversas", tarefas: "mais", automacoes: "mais", agentes: "mais", playbooks: "mais", memoria: "mais", conexoes: "mais", uso: "mais", oportunidade: "radar" };
 
 const ler = <T,>(k: string, f: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } };
@@ -256,6 +257,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
           {T === "tarefa" && <TarefaDetalhe />}
           {T === "conta" && <Conta />}
           {T === "empresa" && <Empresa />}
+          {T === "equipe" && <Equipe />}
           {!SEM_CAMPO.has(T) && <CampoAurora />}
         </div>
         {(COM_BARRA.has(T) || (T === "conversa" && conv.id === "principal")) && (
