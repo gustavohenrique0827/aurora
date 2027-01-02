@@ -21,6 +21,7 @@ import { Conteudos, ConteudoDetalhe, Implementacoes, ImplementacaoDetalhe } from
 import { Clientes, ClienteDetalhe, Contratos, ContratoDetalhe } from "./Carteira";
 import { Propostas, PropostaDetalhe, Reunioes, ReuniaoDetalhe } from "./Comercial";
 import { Mais, Agentes, Playbooks, Memoria, Conexoes, Uso } from "./TelasD";
+import { Trilho, PilulasWeb } from "./Web";
 import { Lateral } from "./Lateral";
 import { estadoNotif, pedirNotif, mostrarNotif } from "./notif";
 import "./a2.css";
@@ -254,7 +255,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
     lerAviso: (id) => setLidos((l) => { const n = l.includes(id) ? l : [id, ...l].slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }), lerTodos: () => setLidos((l) => { const n = [...avisos.map((x) => x.id), ...l].filter((v, i, a) => a.indexOf(v) === i).slice(0, 400); gravar(`a2_lidos_${uid}`, n); return n; }),
     reunioes, avisos, naoLidos, notif, ativarNotif: () => { void pedirNotif().then((e) => { setNotif(e); aviso(e === "ativas" ? "Notificações ativadas." : e === "bloqueada" ? "O iPhone bloqueou as notificações. Ative em Ajustes." : "Este aparelho não aceita notificações aqui."); }); },
     irChat: () => { setConvId("principal"); setMenu(false); setPilha([{ id: "conversa" }]); },
-    podeVoltar: pilha.length > 1, largo, cheia: !SEM_CHROME.has(tela.id),
+    podeVoltar: pilha.length > 1, largo, telaId: tela.id, cheia: !SEM_CHROME.has(tela.id),
     abrirPrincipal: () => { setConvId("principal"); setMenu(false); ir("conversa"); }, menu, abrirMenu: () => setMenu(true), fecharMenu: () => setMenu(false), fazer: (a) => void fazer(a), abrirAssunto,
     novaConversa: () => { setRascunho(nova()); setConvId("__nova"); setMenu(false); ir("conversa"); },
     abrirConversa: (id) => { setConvId(id); setMenu(false); ir("conversa"); },
@@ -270,7 +271,7 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
   const ativa = BARRA_ATIVA[T] ?? T;
   return (
     <Ctx.Provider value={valor}>
-      <div className={"a2" + (largo ? " a2-web" : "")}>{largo && !SEM_CHROME.has(T) && <Lateral docada />}<div className="a2-frame">
+      <div className={"a2" + (largo ? " a2-web" : "")}>{largo && !SEM_CHROME.has(T) && <Trilho />}<div className="a2-frame">
         {!online && <div className="a2-banner" role="status">Sem conexão. O que já carregou continua aqui.</div>}
         {online && perfil.tenantId && dados.carregado && (dados.falhas ?? 0) > 0 && <div className="a2-banner" role="status">Parte dos dados não carregou e algumas telas podem aparecer vazias. <button onClick={recarregarDados}>Tentar de novo</button></div>}
         {online && !perfil.tenantId && T !== "splash" && <div className="a2-banner" role="status">SPY desconectado: respondo sem dados da sua empresa. <button onClick={() => ir("conectar")}>Conectar SPY CRM</button></div>}
@@ -325,7 +326,8 @@ export default function Aurora2({ perfil, tasks, reunioes, recarregar, onSair }:
             {ABAS.map((a) => <button key={a.id} className={ativa === a.id ? "on" : ""} aria-current={ativa === a.id ? "page" : undefined} onClick={() => (a.id === "conversas" ? valor.irChat() : aba(a.id))}>{ic(a.i, 24)}{a.nome}</button>)}
           </nav>
         )}
-        {menu && !largo && <Lateral />}
+        {largo && !SEM_CHROME.has(T) && <PilulasWeb />}
+        {menu && <Lateral />}
         {apro && <FolhaAprovacao />}
         {faixa && <button className="a2-faixa" onClick={() => valor.abrirAviso(faixa.id)} aria-label={`Aviso: ${faixa.titulo}`}><span className="ic">{ic(Bell, 18)}</span><span className="tx"><b>{faixa.titulo}</b><small>{faixa.texto}</small></span></button>}
         {toast && <div className="a2-toast" role="status">{toast}</div>}

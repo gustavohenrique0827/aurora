@@ -75,7 +75,7 @@ export const compacto = (n: number) => (Math.abs(n) >= 1e6 ? `R$ ${(n / 1e6).toL
 /** Cabeçalho das telas de conversa: voltar, capivara pequena, nome, estado e sino. */
 export function TopoChat({ sub, voltar, sino, estado, compartilhar, abrirMenu }: { abrirMenu?: () => void; sub: string; voltar?: () => void; sino?: () => void; estado?: Estado; compartilhar?: () => void }) {
   return (
-    <div className="a2-top">
+    <div className="a2-top a2-top-chat">
       {voltar ? <button className="a2-ib" onClick={voltar} aria-label="Voltar">{ic(ArrowLeft)}</button> : <button className="a2-ib" onClick={abrirMenu} aria-label="Abrir menu">{ic(Menu)}</button>}
       <span className="av"><CapivaraPequena estado={estado} tamanho={40} /></span>
       <div className="tt"><b>Aurora</b><span>{sub}</span></div>

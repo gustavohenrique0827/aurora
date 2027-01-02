@@ -313,11 +313,8 @@ html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0
 
 /* Versão web (janela larga): menu lateral fixo, conteúdo mais largo, listas em duas colunas, sem barra inferior */
 .a2-web { justify-content: flex-start; --navh: 0px; }
-.a2-web .a2-lat-wrap { display: contents; }
-.a2-web .a2-lat-dock { position: relative; width: 300px; flex: none; height: 100%; animation: none; box-shadow: none; }
 .a2-web .a2-frame { max-width: none; flex: 1; min-width: 0; border: 0; }
 .a2-web .a2-nav { display: none; }
-.a2-web .a2-top { padding-left: 28px; padding-right: 28px; }
 .a2-web .a2-body { width: 100%; max-width: 1040px; margin-inline: auto; padding-left: 28px; padding-right: 28px; }
 .a2-web .a2-chat, .a2-web .a2-cap { width: 100%; max-width: 840px; margin-inline: auto; }
 .a2-web .a2-body > div:has(> .a2-row) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -325,3 +322,32 @@ html:has(.a2), html:has(.a2) body, html:has(.a2) #root { height: 100%; margin: 0
 
 /* Seletor de funil dentro do cartão (não compete com as abas de cima) */
 .a2 .a2-sel { flex: 1; min-width: 0; max-width: 240px; min-height: 40px; padding: 0 12px; border-radius: 12px; background: var(--chip); border: 1px solid var(--line); color: var(--text); font: 600 14px Inter, sans-serif; }
+
+/* Versão web no estilo do Muse: trilho de ícones, botões flutuantes, chat central e campo grande */
+.a2-web .a2-rail { width: 76px; flex: none; height: 100%; display: flex; flex-direction: column; align-items: center; padding: calc(16px) 0 14px; border-right: 1px solid var(--line); background: var(--bg); }
+.a2-web .a2-rail-av { display: grid; place-items: center; margin-bottom: 18px; }
+.a2-web .a2-rail-mid { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.a2-web .a2-rail-bot { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.a2-web .a2-rl { position: relative; width: 48px; height: 48px; border-radius: 24px; display: grid; place-items: center; color: var(--text); transition: background .18s ease, transform .12s ease; }
+.a2-web .a2-rl:hover { background: var(--chip); }
+.a2-web .a2-rl:active { transform: scale(.94); }
+.a2-web .a2-rl.on { background: var(--chip); color: var(--ink); }
+.a2-web .a2-rl .a2-dot { position: absolute; top: 4px; right: 2px; }
+.a2-web .a2-rail-div { width: 32px; height: 1px; background: var(--line); margin: 8px 0; }
+.a2-web .a2-frame { position: relative; }
+.a2-web .a2-pills { position: absolute; top: 14px; z-index: 20; display: flex; gap: 10px; }
+.a2-web .a2-pills.l { left: 20px; } .a2-web .a2-pills.r { right: 20px; }
+.a2-web .a2-pill { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 22px; background: var(--chip); color: var(--text); font: 500 16px Inter, sans-serif; transition: background .18s ease, transform .12s ease; }
+.a2-web .a2-pill:hover { background: var(--line); }
+.a2-web .a2-pill:active { transform: scale(.96); }
+.a2-web .a2-top { padding-left: 190px; padding-right: 300px; min-height: 72px; }
+.a2-web .a2-top .a2-bell, .a2-web .a2-top .av { display: none; }
+.a2-web .a2-top-chat { display: none; }
+.a2-web .a2-chat { padding-top: 76px; }
+.a2-web .a2-chat, .a2-web .a2-cap { max-width: 930px; }
+.a2-web .a2-ab .bub, .a2-web .a2-ub { font-size: 17px; line-height: 1.5; }
+.a2-web .a2-ub { max-width: 72%; }
+.a2-web .a2-cap { padding-bottom: 22px; }
+.a2-web .a2-cap .field { min-height: 62px; border-radius: 32px; padding: 6px 8px 6px 14px; }
+.a2-web .a2-cap textarea { font-size: 17px; }
+.a2-web .a2-lat-scrim { top: 0; }
