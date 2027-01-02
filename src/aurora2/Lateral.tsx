@@ -6,7 +6,7 @@ import { ic } from "./ui";
 
 const GRUPOS: { t: string; itens: { id: TelaId; nome: string; i: any }[] }[] = [
   { t: "Comercial", itens: [{ id: "leads", nome: "Leads", i: Users }, { id: "propostas", nome: "Propostas", i: FileText }, { id: "clientes", nome: "Clientes", i: Building2 }] },
-  { t: "Aurora", itens: [{ id: "analises", nome: "Análises", i: ChartColumn }, { id: "radar", nome: "Radar", i: R }, { id: "tarefas", nome: "Tarefas", i: ListChecks }] },
+  { t: "Aurora", itens: [{ id: "analises", nome: "Análises", i: ChartColumn }, { id: "radar", nome: "Radar", i: R }, { id: "tarefas", nome: "Tarefas", i: ListChecks }, { id: "conexoes", nome: "Conexões", i: Link2 }] },
   { t: "Empresa", itens: [{ id: "empresa", nome: "Empresa", i: Building2 }, { id: "mais", nome: "Tudo em Mais", i: LayoutGrid }] },
 ];
 
